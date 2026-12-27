@@ -21,6 +21,25 @@
   </footer>
 </article>
 
+<h2>Mascotas</h2>
+{% if mascotas %}
+<ul class="mascotas">
+  {% for m in mascotas %}
+  <li>
+    <strong>{{ m.nombre }}</strong>
+    <span>{{ m.especie }}{% if m.raza %} · {{ m.raza }}{% endif %}</span>
+    <span class="acciones">
+      <a href="{{ url_for('mascotas.edicion', cliente_id=cliente.id, mascota_id=m.id) }}">Editar</a>
+      <a href="{{ url_for('mascotas.baja', cliente_id=cliente.id, mascota_id=m.id) }}" class="peligro discreto">Quitar</a>
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Este cliente no tiene mascotas.</p>
+{% endif %}
+<p><a href="{{ url_for('mascotas.alta', cliente_id=cliente.id) }}" role="button">Añadir mascota</a></p>
+
 <h2>Notas</h2>
 <form method="post" novalidate>
   {{ form.csrf_token }}

@@ -18,7 +18,7 @@ from flask_wtf.csrf import CSRFError
 from postgrest.exceptions import APIError
 from werkzeug.exceptions import HTTPException
 
-from crm import auth, clientes
+from crm import auth, clientes, mascotas
 from crm.config import cargar_config
 
 csrf = CSRFProtect()
@@ -58,6 +58,7 @@ def create_app(config=None):
     csrf.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(clientes.bp)
+    app.register_blueprint(mascotas.bp)
     registrar_errores(app)
 
     @app.get("/salud")

@@ -142,7 +142,13 @@ def ficha(cliente_id):
         .order("creado_en", desc=True).order("id", desc=True)
         .execute().data
     )
-    return render_template("detalle.html", cliente=cliente, notas=notas, form=form)
+    mascotas = (
+        db().table("mascotas").select("*").eq("cliente_id", str(cliente_id))
+        .order("nombre").execute().data
+    )
+    return render_template(
+        "detalle.html", cliente=cliente, mascotas=mascotas, notas=notas, form=form
+    )
 
 
 @bp.route("/clientes/nuevo", methods=["GET", "POST"])

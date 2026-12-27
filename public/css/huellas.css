@@ -240,6 +240,46 @@ button.peligro.solido:hover {
   border: 3px solid var(--peligro);
 }
 
+/* Versión para listas: sin caja, solo texto rojo oscuro subrayado. */
+a.peligro.discreto {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.9em;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+a.peligro.discreto:hover {
+  background: none;
+  color: var(--peligro);
+  font-weight: 700;
+}
+
+/* ---------- Mascotas en la ficha ---------- */
+.mascotas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.8rem;
+  padding: 0;
+}
+
+.mascotas li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  list-style: none;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--menta);
+  border-radius: 0.8rem;
+  background: var(--blanco);
+  overflow-wrap: anywhere;
+}
+
+.mascotas .acciones {
+  justify-content: flex-start;
+}
+
 /* ---------- Tablas ---------- */
 table {
   background: var(--blanco);
