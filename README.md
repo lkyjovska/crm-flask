@@ -4,7 +4,13 @@ CRM con Flask 3, Supabase y Vercel. **Proyecto educativo: la clínica es fictici
 todos los datos son inventados.**
 
 Permite entrar con usuario y contraseña, listar y buscar clientes, darlos de alta,
-editarlos y darlos de baja, y añadir notas a cada uno.
+editarlos y darlos de baja, y añadir notas y mascotas a cada uno. El buscador
+también encuentra clientes por el nombre de sus mascotas, y un panel muestra las
+cifras de clientes, activos, leads, mascotas y notas.
+
+Si el formulario de entrada se envía dos veces (un doble toque en el móvil), el
+segundo envío se rechaza por CSRF y la app lleva a la lista si ya hay sesión, o
+de vuelta a la entrada con un aviso.
 
 ## Seguridad: login y Row Level Security
 
@@ -36,6 +42,14 @@ local los sirve Flask en las mismas rutas.
    - `supabase/pruebas_rls.sql`: debe devolver `Pruebas RLS superadas`. El editor
      puede avisar de operaciones destructivas; todo se deshace con `rollback`.
    - `supabase/datos_demo.sql` (opcional): 8 clientes inventados con sus notas.
+   - `supabase/mascotas.sql` (**obligatorio**): tabla de mascotas, permisos,
+     búsqueda y mascotas inventadas para los clientes de demostración. Se puede
+     repetir.
+   - `supabase/pruebas_rls_mascotas.sql`: debe devolver
+     `Pruebas RLS de mascotas superadas`; también termina en `rollback`.
+
+   Al actualizar una instalación anterior, ejecuta `mascotas.sql` **antes** de
+   desplegar: sin la tabla, la lista de clientes da error.
 3. En Authentication, **desactiva el registro público**.
 4. En Authentication > Users, crea cada usuario del equipo.
 5. Autoriza a cada uno, cambiando el nombre y el correo:
@@ -114,6 +128,8 @@ crm/config.py            variables de entorno
 crm/db.py                un cliente de Supabase por petición
 crm/auth.py              login, logout y renovación de la sesión
 crm/clientes.py          clientes y notas
+crm/mascotas.py          mascotas de cada cliente
+crm/forms_mascotas.py    formulario de mascotas
 crm/forms.py             formulario de login
 crm/forms_clientes.py    formularios de clientes y notas
 templates/               plantillas Jinja con Pico.css
