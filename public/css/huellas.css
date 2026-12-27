@@ -78,6 +78,23 @@
   color: var(--blanco);
 }
 
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+}
+
+.marca span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.marca strong {
+  font-size: 1.4rem;
+}
+
 .barra button {
   --pico-background-color: transparent;
   --pico-border-color: var(--blanco);

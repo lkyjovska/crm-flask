@@ -4,13 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}CRM{% endblock %} · Huellas</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('estaticos', carpeta='img', archivo='logo.svg') }}">
   <link rel="stylesheet" href="{{ url_for('estaticos', carpeta='css', archivo='pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('estaticos', carpeta='css', archivo='huellas.css') }}">
 </head>
 <body>
   <header class="barra">
     <nav class="container">
-      <ul><li><strong>Clínica Veterinaria Huellas</strong></li></ul>
+      <ul>
+        <li>
+          <a class="marca" href="{{ url_for('clientes.lista') }}">
+            <img src="{{ url_for('estaticos', carpeta='img', archivo='logo.svg') }}" alt="" width="44" height="44">
+            <span><strong>Huellas</strong><small>Clínica Veterinaria</small></span>
+          </a>
+        </li>
+      </ul>
       {% if session.access_token %}
       <ul>
         <li><a href="{{ url_for('clientes.lista') }}">Clientes</a></li>

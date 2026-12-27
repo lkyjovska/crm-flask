@@ -1,4 +1,20 @@
 import re
+from xml.etree import ElementTree
+
+
+def test_el_logo_es_favicon_y_esta_en_la_barra(client):
+    pagina = client.get("/login").text
+
+    assert '<link rel="icon" type="image/svg+xml" href="/img/logo.svg">' in pagina
+    assert 'src="/img/logo.svg"' in pagina
+
+
+def test_el_logo_es_un_svg_valido(client):
+    respuesta = client.get("/img/logo.svg")
+
+    assert respuesta.mimetype == "image/svg+xml"
+    raiz = ElementTree.fromstring(respuesta.data)
+    assert raiz.tag == "{http://www.w3.org/2000/svg}svg"
 
 
 def estilos_de(pagina):
