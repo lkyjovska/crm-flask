@@ -1,19 +1,25 @@
 {% extends "base.html" %}
-{% from "_campos.html" import campo %}
+{% from "_campos.html" import campo, etiqueta %}
 {% block titulo %}{{ cliente.nombre }}{% endblock %}
 {% block contenido %}
-<h1>{{ cliente.nombre }}</h1>
-<dl>
-  <dt>Correo</dt><dd>{{ cliente.email or "—" }}</dd>
-  <dt>Teléfono</dt><dd>{{ cliente.telefono or "—" }}</dd>
-  <dt>Empresa</dt><dd>{{ cliente.empresa or "—" }}</dd>
-  <dt>Estado</dt><dd>{{ cliente.estado }}</dd>
-  <dt>Alta</dt><dd>{{ cliente.creado_en | fecha }}</dd>
-</dl>
-<p>
-  <a href="{{ url_for('clientes.edicion', cliente_id=cliente.id) }}">Editar</a>
-  <a href="{{ url_for('clientes.baja', cliente_id=cliente.id) }}">Baja</a>
-</p>
+<p><a href="{{ url_for('clientes.lista') }}">← Clientes</a></p>
+
+<article class="ficha">
+  <header>
+    <h1>{{ cliente.nombre }}</h1>
+    {{ etiqueta(cliente.estado) }}
+  </header>
+  <dl class="datos">
+    <dt>Correo</dt><dd>{{ cliente.email or "—" }}</dd>
+    <dt>Teléfono</dt><dd>{{ cliente.telefono or "—" }}</dd>
+    <dt>Empresa</dt><dd>{{ cliente.empresa or "—" }}</dd>
+    <dt>Alta</dt><dd>{{ cliente.creado_en | fecha }}</dd>
+  </dl>
+  <footer class="acciones">
+    <a href="{{ url_for('clientes.edicion', cliente_id=cliente.id) }}" role="button">Editar</a>
+    <a href="{{ url_for('clientes.baja', cliente_id=cliente.id) }}">Baja</a>
+  </footer>
+</article>
 
 <h2>Notas</h2>
 <form method="post" novalidate>
@@ -22,12 +28,16 @@
   {{ form.enviar() }}
 </form>
 
-{% for nota in notas %}
-<article>
-  <header><small>{{ nota.creado_en | fecha }}</small></header>
-  <p class="texto-nota">{{ nota.texto }}</p>
-</article>
+{% if notas %}
+<ol class="linea-tiempo">
+  {% for nota in notas %}
+  <li>
+    <time datetime="{{ nota.creado_en }}">{{ nota.creado_en | fecha }}</time>
+    <p class="texto-nota">{{ nota.texto }}</p>
+  </li>
+  {% endfor %}
+</ol>
 {% else %}
 <p>Este cliente no tiene notas.</p>
-{% endfor %}
+{% endif %}
 {% endblock %}
