@@ -23,6 +23,24 @@ from crm.config import cargar_config
 
 csrf = CSRFProtect()
 
+# Todo se carga desde el propio sitio y no hay JavaScript. `data:` es para los
+# iconos que Pico.css lleva incrustados.
+CSP = "; ".join(
+    (
+        "default-src 'none'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "form-action 'self'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+    )
+)
+CABECERAS_DE_SEGURIDAD = {
+    "Content-Security-Policy": CSP,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+}
+
 # Códigos de PostgREST para un token caducado o no válido.
 ERRORES_DE_SESION = ("PGRST301", "PGRST303")
 
@@ -47,7 +65,8 @@ def create_app(config=None):
         return {"estado": "ok"}
 
     @app.after_request
-    def no_guardar_en_cache(respuesta):
+    def anadir_cabeceras(respuesta):
+        respuesta.headers.update(CABECERAS_DE_SEGURIDAD)
         archivo = request.endpoint == "estaticos" and respuesta.status_code < 400
         if request.endpoint != "salud" and not archivo:
             respuesta.headers["Cache-Control"] = "no-store"

@@ -25,7 +25,7 @@
 {% for nota in notas %}
 <article>
   <header><small>{{ nota.creado_en | fecha }}</small></header>
-  <p style="white-space: pre-line">{{ nota.texto }}</p>
+  <p class="texto-nota">{{ nota.texto }}</p>
 </article>
 {% else %}
 <p>Este cliente no tiene notas.</p>

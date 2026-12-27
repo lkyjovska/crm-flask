@@ -1,0 +1,5 @@
+/* Estilos de Huellas. Se cargan después de Pico.css. */
+
+.texto-nota {
+  white-space: pre-line;
+}
