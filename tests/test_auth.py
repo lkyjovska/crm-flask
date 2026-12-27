@@ -101,7 +101,13 @@ def test_todas_las_rutas_privadas_exigen_sesion(app, client):
 
 @pytest.mark.parametrize(
     "destino",
-    ["https://malo.example", "//malo.example", "/\\malo.example", "/\t/malo.example"],
+    [
+        "https://malo.example",
+        "//malo.example",
+        "////malo.example",
+        "/\\malo.example",
+        "/\t/malo.example",
+    ],
 )
 def test_no_redirige_fuera_del_sitio(client, destino):
     respuesta = client.post(

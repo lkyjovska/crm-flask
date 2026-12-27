@@ -96,6 +96,28 @@ def test_busqueda_estado_orden_y_pagina(real, peticiones):
     assert (parametros["offset"], parametros["limit"]) == ("20", "21")
 
 
+def test_correo_repetido_con_la_respuesta_de_postgrest(app, real, monkeypatch):
+    entrar(real)
+    enviar = httpx.MockTransport.handle_request
+
+    def rechazar_altas(transporte, peticion):
+        if peticion.url.path == "/rest/v1/clientes":
+            return httpx.Response(
+                409, json={"code": "23505", "message": "duplicate key"}
+            )
+        return enviar(transporte, peticion)
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_request", rechazar_altas)
+
+    respuesta = real.post(
+        "/clientes/nuevo",
+        data={"nombre": "Repe", "email": "repe@example.com", "estado": "lead"},
+    )
+
+    assert respuesta.status_code == 200
+    assert "Ya existe un cliente con ese correo." in respuesta.text
+
+
 def test_renovacion_y_logout(real, peticiones):
     entrar(real)
     with real.session_transaction() as sesion:

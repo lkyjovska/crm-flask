@@ -42,7 +42,13 @@ def guardar_sesion(datos, email):
 
 def destino_seguro(destino):
     """Solo rutas internas, para evitar redirecciones a otros sitios."""
-    if not destino or not destino.startswith("/") or "\\" in destino:
+    # `//sitio` y `////sitio` los trata el navegador como otro dominio.
+    if (
+        not destino
+        or not destino.startswith("/")
+        or destino.startswith("//")
+        or "\\" in destino
+    ):
         return url_for("clientes.lista")
     if any(ord(caracter) < 32 for caracter in destino):
         return url_for("clientes.lista")
