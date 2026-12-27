@@ -13,7 +13,7 @@
 </dl>
 <p><a href="{{ url_for('clientes.alta') }}" role="button">Nuevo cliente</a></p>
 
-<form method="get" role="search">
+<form method="get" role="search" class="buscador">
   <input type="search" name="q" value="{{ q }}" maxlength="100"
          placeholder="Nombre, correo, teléfono o empresa" aria-label="Buscar">
   <select name="estado" aria-label="Estado">
@@ -39,7 +39,7 @@
         <td data-etiqueta="Teléfono">{{ c.telefono or "—" }}</td>
         <td data-etiqueta="Empresa">{{ c.empresa or "—" }}</td>
         <td data-etiqueta="Estado">{{ etiqueta(c.estado) }}</td>
-        <td data-etiqueta="Acciones">
+        <td data-etiqueta="Acciones" class="celda-acciones">
           <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>
           <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}" class="peligro"><span aria-hidden="true">⚠</span> Baja</a>
         </td>

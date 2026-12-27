@@ -246,6 +246,18 @@ table {
   border-radius: 0.8rem;
 }
 
+tbody td {
+  --pico-background-color: var(--blanco);
+}
+
+.celda-acciones {
+  white-space: nowrap;
+}
+
+.celda-acciones a:first-child {
+  margin-right: 0.8rem;
+}
+
 thead th {
   --pico-background-color: var(--menta);
   --pico-color: var(--menta-texto);
@@ -374,6 +386,21 @@ body > footer {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  /* El buscador se apila para que se lea lo que se escribe. */
+  .buscador {
+    flex-direction: column;
+    gap: 0.5rem;
+    box-shadow: none;
+  }
+
+  .buscador > *,
+  .buscador > :first-child,
+  .buscador > :last-child {
+    width: 100%;
+    margin: 0;
+    border-radius: 2rem;
+  }
+
   .tabla-clientes,
   .tabla-clientes tbody,
   .tabla-clientes tr,
@@ -408,6 +435,7 @@ body > footer {
 
   .tabla-clientes td::before {
     content: attr(data-etiqueta);
+    flex-shrink: 0;
     font-weight: 700;
     text-align: left;
   }
