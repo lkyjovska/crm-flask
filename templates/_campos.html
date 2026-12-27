@@ -1,5 +1,8 @@
 {% macro etiqueta(estado) %}<span class="etiqueta etiqueta-{{ estado }}">{{ estado }}</span>{% endmacro %}
 
+{# Si no cabe, el correo se parte por la @ y no por la mitad. #}
+{% macro correo(valor) %}{% if valor %}{% set partes = valor.split("@", 1) %}{{ partes[0] }}<wbr>@{{ partes[1] }}{% else %}—{% endif %}{% endmacro %}
+
 {% macro campo(f) %}
 <label for="{{ f.id }}">{{ f.label.text }}</label>
 {% if f.errors %}

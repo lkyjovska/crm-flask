@@ -21,7 +21,8 @@ from crm.forms_clientes import ClienteForm, NotaForm
 bp = Blueprint("clientes", __name__)
 
 POR_PAGINA = 20
-CAMPOS_BUSQUEDA = ("nombre", "email", "telefono", "empresa")
+# `nombres_mascotas` es un campo calculado definido en supabase/mascotas.sql.
+CAMPOS_BUSQUEDA = ("nombre", "email", "telefono", "empresa", "nombres_mascotas")
 
 
 def filtro_de_busqueda(texto):
@@ -50,6 +51,7 @@ def resumen():
         "Clientes": contar("clientes"),
         "Activos": contar("clientes", estado="activo"),
         "Leads": contar("clientes", estado="lead"),
+        "Mascotas": contar("mascotas"),
         "Notas": contar("notas"),
     }
 
@@ -63,7 +65,7 @@ def lista():
         estado = ""
     pagina = min(max(request.args.get("pagina", 1, type=int), 1), 10_000)
 
-    consulta = db().table("clientes").select("*")
+    consulta = db().table("clientes").select("*, mascotas(nombre)")
     if texto:
         consulta = consulta.or_(filtro_de_busqueda(texto))
     if estado:
@@ -142,7 +144,13 @@ def ficha(cliente_id):
         .order("creado_en", desc=True).order("id", desc=True)
         .execute().data
     )
-    return render_template("detalle.html", cliente=cliente, notas=notas, form=form)
+    mascotas = (
+        db().table("mascotas").select("*").eq("cliente_id", str(cliente_id))
+        .order("nombre").execute().data
+    )
+    return render_template(
+        "detalle.html", cliente=cliente, mascotas=mascotas, notas=notas, form=form
+    )
 
 
 @bp.route("/clientes/nuevo", methods=["GET", "POST"])

@@ -90,9 +90,8 @@ def test_todas_las_rutas_privadas_exigen_sesion(app, client):
     for regla in app.url_map.iter_rules():
         if regla.endpoint in publicas:
             continue
-        ruta = re.sub(
-            r"<[^>]+>", "00000000-0000-4000-8000-000000000000", regla.rule
-        )
+        ruta = re.sub(r"<int:[^>]+>", "1", regla.rule)
+        ruta = re.sub(r"<[^>]+>", "00000000-0000-4000-8000-000000000000", ruta)
         for metodo in regla.methods & {"GET", "POST"}:
             respuesta = client.open(ruta, method=metodo)
             assert respuesta.status_code == 302, (metodo, ruta)
@@ -179,7 +178,7 @@ def test_post_sin_csrf_rechazado(app, client):
 
     respuesta = entrar(client)
 
-    assert respuesta.status_code == 400
+    assert respuesta.location == "/login"  # rechazado, con aviso
     assert "access_token" not in sesion_de(client)
 
 

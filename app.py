@@ -18,7 +18,7 @@ from flask_wtf.csrf import CSRFError
 from postgrest.exceptions import APIError
 from werkzeug.exceptions import HTTPException
 
-from crm import auth, clientes
+from crm import auth, clientes, mascotas
 from crm.config import cargar_config
 
 csrf = CSRFProtect()
@@ -58,6 +58,7 @@ def create_app(config=None):
     csrf.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(clientes.bp)
+    app.register_blueprint(mascotas.bp)
     registrar_errores(app)
 
     @app.get("/salud")
@@ -97,6 +98,19 @@ def registrar_errores(app):
 
     @app.errorhandler(CSRFError)
     def error_csrf(error):
+        # El envío se rechaza igual. En el login suele ser un doble toque: el
+        # primero entra y el segundo llega con el token anterior.
+        if request.endpoint == "auth.login":
+            if "access_token" in session:
+                return redirect(url_for("clientes.lista"))
+            flash("El formulario había caducado. Vuelve a intentarlo.")
+            return redirect(url_for("auth.login"))
+        # Doble toque en «Salir»: el primero ya cerró la sesión. Con la sesión
+        # abierta, un token que no vale se sigue rechazando.
+        if request.endpoint == "auth.logout" and "access_token" not in session:
+            session.clear()  # para no repetir el aviso del primer envío
+            flash("Has cerrado la sesión.")
+            return redirect(url_for("auth.login"))
         return pagina_de_error(
             400, "El formulario ha caducado. Recarga la página y vuelve a enviarlo."
         )

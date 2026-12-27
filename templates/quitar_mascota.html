@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Quitar mascota{% endblock %}
+{% block contenido %}
+<article class="confirmacion">
+  <h1>Quitar a {{ mascota.nombre }}</h1>
+  <p>Se borrará esta mascota de {{ cliente.nombre }}. <strong>No se puede deshacer.</strong></p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="acciones">
+      <a href="{{ url_for('clientes.ficha', cliente_id=cliente.id) }}" role="button">Cancelar</a>
+      <button type="submit" class="peligro solido"><span aria-hidden="true">⚠</span> Quitar mascota</button>
+    </div>
+  </form>
+</article>
+{% endblock %}

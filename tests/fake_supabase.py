@@ -29,6 +29,9 @@ COLUMNAS_ESCRIBIBLES = {
     ("clientes", "update"): CAMPOS_CLIENTE,
     ("clientes", "delete"): set(),
     ("notas", "insert"): {"cliente_id", "texto"},
+    ("mascotas", "insert"): {"cliente_id", "nombre", "especie", "raza"},
+    ("mascotas", "update"): {"nombre", "especie", "raza"},
+    ("mascotas", "delete"): set(),
 }
 
 
@@ -53,7 +56,8 @@ class FakeSupabase:
         self.tokens = {}
         self.refrescos = {}
         self.revocados = []
-        self.tablas = {"personal": [], "clientes": [], "notas": []}
+        self.tablas = {"personal": [], "clientes": [], "notas": [], "mascotas": []}
+        self.ultimo_id = 0
         self.clientes_creados = []
         self.fallo = None
         self.crear_usuario("ana@example.com", personal=True)
@@ -78,6 +82,20 @@ class FakeSupabase:
             **campos,
         }
         self.tablas["clientes"].append(fila)
+        return fila
+
+    def crear_fila_mascota(self, cliente_id, **campos):
+        self.ultimo_id += 1
+        fila = {
+            "id": self.ultimo_id,
+            "cliente_id": cliente_id,
+            "nombre": "Nala",
+            "especie": "perro",
+            "raza": None,
+            "creado_en": "2026-03-01T10:00:00+00:00",
+            **campos,
+        }
+        self.tablas["mascotas"].append(fila)
         return fila
 
     def factory(self, url, key, options=None):
@@ -155,9 +173,11 @@ class FakeQuery:
         self.cambios = None
         self.contar = False
         self.total = None
+        self.con_mascotas = False
 
     def select(self, columnas="*", count=None):
         self.contar = count == "exact"
+        self.con_mascotas = "mascotas(nombre)" in columnas
         return self
 
     def insert(self, datos):
@@ -185,13 +205,27 @@ class FakeQuery:
             valor = re.sub(r"\\(.)", r"\1", trozo[2])
             condiciones.append((trozo[1], patron_like(valor)))
             posicion = trozo.end()
-        self.filtros.append(
-            lambda fila: any(
-                fila.get(columna) is not None and patron.fullmatch(fila[columna])
-                for columna, patron in condiciones
-            )
-        )
+        def cumple(fila):
+            for columna, patron in condiciones:
+                valor = self._valor(fila, columna)
+                if valor is not None and patron.fullmatch(valor):
+                    return True
+            return False
+
+        self.filtros.append(cumple)
         return self
+
+    def _mascotas_de(self, fila):
+        return sorted(
+            m["nombre"]
+            for m in self.servidor.tablas["mascotas"]
+            if m["cliente_id"] == fila["id"]
+        )
+
+    def _valor(self, fila, columna):
+        if columna == "nombres_mascotas":  # campo calculado del SQL
+            return ", ".join(self._mascotas_de(fila)) or None
+        return fila.get(columna)
 
     def order(self, columna, desc=False):
         self.orden.append((columna, desc))
@@ -242,6 +276,11 @@ class FakeQuery:
                 fila.update(self.cambios)
         if self.operacion == "delete":
             self._borrar(filas)
+        if self.con_mascotas:
+            return [
+                {**f, "mascotas": [{"nombre": n} for n in self._mascotas_de(f)]}
+                for f in filas
+            ]
         return [dict(f) for f in filas]
 
     def _comprobar_escritura(self):
@@ -257,10 +296,13 @@ class FakeQuery:
                 raise error_api("23505")
 
     def _insertar(self):
-        if self.tabla == "notas":
+        if self.tabla in ("notas", "mascotas"):
             clientes = self.servidor.tablas["clientes"]
             if all(c["id"] != self.cambios["cliente_id"] for c in clientes):
                 raise error_api("23503")
+        if self.tabla == "mascotas":
+            return self.servidor.crear_fila_mascota(**self.cambios)
+        if self.tabla == "notas":
             notas = self.servidor.tablas["notas"]
             nota = {
                 "id": len(notas) + 1,
@@ -275,5 +317,7 @@ class FakeQuery:
     def _borrar(self, filas):
         ids = {f["id"] for f in filas}
         tablas = self.servidor.tablas
-        tablas["clientes"] = [f for f in tablas["clientes"] if f["id"] not in ids]
-        tablas["notas"] = [n for n in tablas["notas"] if n["cliente_id"] not in ids]
+        tablas[self.tabla] = [f for f in tablas[self.tabla] if f["id"] not in ids]
+        if self.tabla == "clientes":  # borrado en cascada
+            for hija in ("notas", "mascotas"):
+                tablas[hija] = [f for f in tablas[hija] if f["cliente_id"] not in ids]
