@@ -33,7 +33,10 @@ def test_panel_de_cifras(logueado, supabase, datos):
     cliente = supabase.tablas["clientes"][0]
     logueado.post(f"/clientes/{cliente['id']}", data={"texto": "Una"})
     logueado.post(f"/clientes/{cliente['id']}", data={"texto": "Dos"})
-    esperado = {"Clientes": "3", "Activos": "1", "Leads": "2", "Notas": "2"}
+    supabase.crear_fila_mascota(cliente["id"])
+    esperado = {
+        "Clientes": "3", "Activos": "1", "Leads": "2", "Mascotas": "1", "Notas": "2",
+    }
 
     assert cifras(logueado.get("/")) == esperado
     # La búsqueda filtra la lista, no el resumen.

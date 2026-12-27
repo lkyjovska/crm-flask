@@ -160,7 +160,7 @@ button,
 /* ---------- Panel de cifras ---------- */
 .panel {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 0.8rem;
 }
 
@@ -199,6 +199,12 @@ button,
 .cifra-leads {
   background: var(--amarillo);
   color: var(--amarillo-texto);
+}
+
+.cifra-mascotas {
+  background: var(--blanco);
+  color: var(--frambuesa);
+  border: 2px solid var(--frambuesa);
 }
 
 .cifra-notas {
@@ -424,6 +430,11 @@ body > footer {
 
   .panel {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Cinco cifras: la primera ocupa la fila entera. */
+  .cifra-clientes {
+    grid-column: 1 / -1;
   }
 
   /* El buscador se apila para que se lea lo que se escribe. */

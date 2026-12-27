@@ -131,7 +131,7 @@ def test_el_panel_lee_el_total_de_postgrest(real, monkeypatch):
 
     monkeypatch.setattr(httpx.MockTransport, "handle_request", con_total)
 
-    assert real.get("/").text.count("<dd>37</dd>") == 4
+    assert real.get("/").text.count("<dd>37</dd>") == 5
 
 
 def test_renovacion_y_logout(real, peticiones):

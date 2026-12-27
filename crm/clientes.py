@@ -51,6 +51,7 @@ def resumen():
         "Clientes": contar("clientes"),
         "Activos": contar("clientes", estado="activo"),
         "Leads": contar("clientes", estado="lead"),
+        "Mascotas": contar("mascotas"),
         "Notas": contar("notas"),
     }
 
