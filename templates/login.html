@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_campos.html" import campo %}
+{% block titulo %}Entrar{% endblock %}
+{% block contenido %}
+<article>
+  <h1>Entrar</h1>
+  {% if error %}<p role="alert"><strong>{{ error }}</strong></p>{% endif %}
+  <form method="post" novalidate>
+    {{ form.csrf_token }}
+    {{ campo(form.email) }}
+    {{ campo(form.password) }}
+    {{ form.enviar() }}
+  </form>
+</article>
+{% endblock %}

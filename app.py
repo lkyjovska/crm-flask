@@ -1,23 +1,82 @@
 """Punto de entrada: Vercel y `flask run` usan la variable `app`."""
 
-from flask import Flask
+import httpx
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 from flask_wtf import CSRFProtect
+from flask_wtf.csrf import CSRFError
+from postgrest.exceptions import APIError
+from werkzeug.exceptions import HTTPException
 
+from crm import auth, clientes
 from crm.config import cargar_config
 
 csrf = CSRFProtect()
+
+# Códigos de PostgREST para un token caducado o no válido.
+ERRORES_DE_SESION = ("PGRST301", "PGRST303")
+
+MENSAJES = {
+    404: "La página o el registro que buscas no existe.",
+    405: "Esa operación no está permitida.",
+    500: "Algo ha fallado. Inténtalo de nuevo.",
+}
 
 
 def create_app(config=None):
     app = Flask(__name__)
     app.config.from_mapping(cargar_config() if config is None else config)
     csrf.init_app(app)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(clientes.bp)
+    registrar_errores(app)
 
     @app.get("/salud")
     def salud():
         return {"estado": "ok"}
 
+    @app.after_request
+    def no_guardar_en_cache(respuesta):
+        if request.endpoint not in ("salud", "static"):
+            respuesta.headers["Cache-Control"] = "no-store"
+        return respuesta
+
     return app
+
+
+def pagina_de_error(codigo, mensaje):
+    return render_template("error.html", codigo=codigo, mensaje=mensaje), codigo
+
+
+def registrar_errores(app):
+    """Todas las pantallas de error usan la plantilla común y son genéricas."""
+
+    @app.errorhandler(CSRFError)
+    def error_csrf(error):
+        return pagina_de_error(
+            400, "El formulario ha caducado. Recarga la página y vuelve a enviarlo."
+        )
+
+    @app.errorhandler(HTTPException)
+    def error_http(error):
+        if error.code < 400:
+            return error
+        if error.code == 503:
+            return pagina_de_error(503, error.description)
+        return pagina_de_error(error.code, MENSAJES.get(error.code, MENSAJES[500]))
+
+    @app.errorhandler(APIError)
+    def error_de_datos(error):
+        if error.code in ERRORES_DE_SESION:
+            session.clear()
+            flash("Tu sesión ha caducado. Vuelve a entrar.")
+            return redirect(url_for("auth.login"))
+        app.logger.error("Error de Supabase: código %s", error.code)
+        return pagina_de_error(502, "No se pudo completar la operación.")
+
+    @app.errorhandler(httpx.HTTPError)
+    def error_de_conexion(error):
+        app.logger.error("Error de conexión con Supabase: %s", type(error).__name__)
+        return pagina_de_error(503, auth.SIN_CONEXION)
 
 
 app = create_app()

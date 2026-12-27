@@ -1,0 +1,98 @@
+"""La librería real de Supabase contra un servidor HTTP falso (sin red).
+
+Comprueba lo que el mock da por supuesto: qué cabeceras se envían y que las
+llamadas de Auth que usa la app existen y se entienden.
+"""
+
+import json
+import time
+
+import httpx
+import pytest
+from supabase import ClientOptions, create_client
+
+USUARIO = {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "aud": "authenticated",
+    "email": "ana@example.com",
+    "app_metadata": {},
+    "user_metadata": {},
+    "created_at": "2026-01-01T00:00:00Z",
+}
+
+
+@pytest.fixture
+def peticiones():
+    return []
+
+
+@pytest.fixture
+def real(app, peticiones):
+    """La app con la librería real; devuelve un navegador."""
+
+    def responder(peticion):
+        peticiones.append(peticion)
+        ruta = peticion.url.path
+        if ruta == "/auth/v1/token":
+            numero = len(peticiones)
+            return httpx.Response(
+                200,
+                json={
+                    "access_token": f"jwt-{numero}",
+                    "refresh_token": f"refresco-{numero}",
+                    "expires_in": 3600,
+                    "expires_at": int(time.time()) + 3600,
+                    "token_type": "bearer",
+                    "user": USUARIO,
+                },
+            )
+        if ruta == "/auth/v1/logout":
+            return httpx.Response(204)
+        if ruta == "/rest/v1/personal":
+            return httpx.Response(200, json=[{"user_id": USUARIO["id"]}])
+        return httpx.Response(200, json=[])
+
+    def crear(url, key, options):
+        options = ClientOptions(
+            auto_refresh_token=False,
+            persist_session=False,
+            httpx_client=httpx.Client(transport=httpx.MockTransport(responder)),
+        )
+        return create_client(url, key, options=options)
+
+    app.config["SUPABASE_FACTORY"] = crear
+    cliente = app.test_client()
+    cliente.environ_base["wsgi.url_scheme"] = "https"
+    return cliente
+
+
+def entrar(cliente):
+    return cliente.post(
+        "/login", data={"email": "ana@example.com", "password": "cualquiera"}
+    )
+
+
+def test_login_envia_la_clave_y_el_token_del_usuario(real, peticiones):
+    assert entrar(real).status_code == 302
+
+    login, personal = peticiones
+    assert json.loads(login.content)["email"] == "ana@example.com"
+    assert login.headers["apikey"] == "sb_publishable_prueba"
+    assert personal.headers["apikey"] == "sb_publishable_prueba"
+    assert personal.headers["authorization"] == "Bearer jwt-1"
+
+
+def test_renovacion_y_logout(real, peticiones):
+    entrar(real)
+    with real.session_transaction() as sesion:
+        sesion["expira_en"] = 0
+    peticiones.clear()
+
+    real.get("/")
+    real.post("/logout")
+
+    renovacion, salida = peticiones[0], peticiones[-1]
+    assert renovacion.url.params["grant_type"] == "refresh_token"
+    assert salida.url.path == "/auth/v1/logout"
+    assert salida.url.params["scope"] == "local"
+    assert salida.headers["authorization"].startswith("Bearer jwt-")

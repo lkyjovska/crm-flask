@@ -11,16 +11,37 @@ os.environ.update(
     COOKIE_SECURE="true",
 )
 
+from fake_supabase import CLAVE, FakeSupabase  # noqa: E402
+
 
 @pytest.fixture
-def app():
+def supabase():
+    return FakeSupabase()
+
+
+@pytest.fixture
+def app(supabase):
     from app import create_app
 
     aplicacion = create_app()
-    aplicacion.config["TESTING"] = True
+    aplicacion.config.update(
+        TESTING=True,
+        WTF_CSRF_ENABLED=False,
+        SUPABASE_FACTORY=supabase.factory,
+    )
     return aplicacion
 
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    """Navegador sin sesión. Usa https porque la cookie es Secure."""
+    cliente = app.test_client()
+    cliente.environ_base["wsgi.url_scheme"] = "https"
+    return cliente
+
+
+@pytest.fixture
+def logueado(client):
+    """Navegador con la sesión de una persona del personal."""
+    client.post("/login", data={"email": "ana@example.com", "password": CLAVE})
+    return client
