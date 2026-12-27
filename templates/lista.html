@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_campos.html" import etiqueta %}
+{% from "_campos.html" import correo, etiqueta %}
 {% block titulo %}Clientes{% endblock %}
 {% block contenido %}
 <h1>Clientes</h1>
@@ -26,29 +26,29 @@
 </form>
 
 {% if clientes %}
-<div class="overflow-auto">
-  <table class="tabla-clientes">
-    <thead>
-      <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Mascotas</th><th>Estado</th><th>Acciones</th></tr>
-    </thead>
-    <tbody>
-      {% for c in clientes %}
-      <tr>
-        <td data-etiqueta="Nombre"><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></td>
-        <td data-etiqueta="Correo">{{ c.email or "—" }}</td>
-        <td data-etiqueta="Teléfono">{{ c.telefono or "—" }}</td>
-        <td data-etiqueta="Empresa">{{ c.empresa or "—" }}</td>
-        <td data-etiqueta="Mascotas">{{ c.mascotas | sort(attribute="nombre") | map(attribute="nombre") | join(", ") or "—" }}</td>
-        <td data-etiqueta="Estado">{{ etiqueta(c.estado) }}</td>
-        <td data-etiqueta="Acciones" class="celda-acciones">
+<table class="tabla-clientes">
+  <thead>
+    <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Mascotas</th><th>Estado</th><th>Acciones</th></tr>
+  </thead>
+  <tbody>
+    {% for c in clientes %}
+    <tr>
+      <td data-etiqueta="Nombre"><span class="valor"><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></span></td>
+      <td data-etiqueta="Correo"><span class="valor">{{ correo(c.email) }}</span></td>
+      <td data-etiqueta="Teléfono"><span class="valor">{{ c.telefono or "—" }}</span></td>
+      <td data-etiqueta="Empresa"><span class="valor">{{ c.empresa or "—" }}</span></td>
+      <td data-etiqueta="Mascotas"><span class="valor">{{ c.mascotas | sort(attribute="nombre") | map(attribute="nombre") | join(", ") or "—" }}</span></td>
+      <td data-etiqueta="Estado"><span class="valor">{{ etiqueta(c.estado) }}</span></td>
+      <td data-etiqueta="Acciones" class="celda-acciones">
+        <span class="valor">
           <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>
-          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}" class="peligro"><span aria-hidden="true">⚠</span> Baja</a>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}" class="peligro discreto">Baja</a>
+        </span>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
 {% else %}
 <p>No hay clientes que mostrar.</p>
 {% endif %}

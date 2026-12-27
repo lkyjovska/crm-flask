@@ -75,6 +75,13 @@ def test_busqueda(logueado, datos, texto, esperado):
     assert nombres(respuesta) == esperado
 
 
+def test_el_correo_solo_se_parte_por_la_arroba(logueado, supabase):
+    cliente = supabase.crear_fila_cliente(email="nombre.largo@example.com")
+
+    for ruta in ("/", f"/clientes/{cliente['id']}"):
+        assert "nombre.largo<wbr>@example.com" in logueado.get(ruta).text
+
+
 def test_filtro_por_estado(logueado, datos):
     assert nombres(logueado.get("/?estado=activo")) == ["Lucía Ferrer"]
 
@@ -227,8 +234,9 @@ def test_la_baja_se_distingue_de_los_demas_botones(logueado, supabase):
     cliente = supabase.crear_fila_cliente()
     ficha = f"/clientes/{cliente['id']}"
 
-    for ruta in ("/", ficha):
-        assert f'href="{ficha}/baja" class="peligro"' in logueado.get(ruta).text
+    enlace = f'href="{ficha}/baja" class="peligro'
+    assert f'{enlace} discreto"' in logueado.get("/").text  # en la lista
+    assert f'{enlace}"' in logueado.get(ficha).text  # en la ficha, destacado
     confirmacion = logueado.get(f"{ficha}/baja").text
     assert confirmacion.count('class="peligro solido"') == 1
 

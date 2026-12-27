@@ -38,7 +38,7 @@ def test_la_lista_muestra_sus_nombres(logueado, supabase, cliente):
 
     pagina = logueado.get("/").text
 
-    assert '<td data-etiqueta="Mascotas">Misu, Nala</td>' in pagina
+    assert '<td data-etiqueta="Mascotas"><span class="valor">Misu, Nala</span>' in pagina
 
 
 @pytest.mark.parametrize("texto", ["nala", "Mis", "ferrer"])

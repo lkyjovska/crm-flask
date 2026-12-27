@@ -296,6 +296,14 @@ tbody td {
   --pico-background-color: var(--blanco);
 }
 
+.tabla-clientes td {
+  overflow-wrap: break-word;
+}
+
+.tabla-clientes td[data-etiqueta="Teléfono"] {
+  white-space: nowrap;
+}
+
 .celda-acciones {
   white-space: nowrap;
 }
@@ -422,7 +430,64 @@ body > footer {
   color: var(--texto-suave);
 }
 
-/* ---------- Móvil: cada fila de la tabla pasa a ser una tarjeta ---------- */
+/* ---------- Ventanas pequeñas y medianas: la tabla pasa a tarjetas ---------- */
+/* La tabla completa solo cabe con el contenedor ancho de Pico (1280 px). */
+@media (max-width: 79.98rem) {
+  .tabla-clientes,
+  .tabla-clientes tbody,
+  .tabla-clientes td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-clientes {
+    background: transparent;
+  }
+
+  .tabla-clientes thead {
+    display: none;
+  }
+
+  .tabla-clientes tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+    gap: 0.8rem;
+  }
+
+  .tabla-clientes tr {
+    display: block;
+    min-width: 0;
+    background: var(--blanco);
+    border: 2px solid var(--menta);
+    border-radius: 0.8rem;
+    overflow: hidden;
+  }
+
+  .tabla-clientes td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    white-space: normal;
+  }
+
+  .tabla-clientes td::before {
+    content: attr(data-etiqueta);
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  /* Si no cabe junto a la etiqueta, el valor baja a la línea siguiente. */
+  .tabla-clientes .valor {
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+    text-align: right;
+    overflow-wrap: break-word;
+  }
+}
+
+/* ---------- Móvil ---------- */
 @media (max-width: 40rem) {
   .barra .correo {
     display: none;
@@ -437,57 +502,18 @@ body > footer {
     grid-column: 1 / -1;
   }
 
-  /* El buscador se apila para que se lea lo que se escribe. */
+  /* El buscador se apila y sus tres piezas tienen las mismas esquinas. */
   .buscador {
     flex-direction: column;
     gap: 0.5rem;
     box-shadow: none;
   }
 
-  .buscador > *,
-  .buscador > :first-child,
-  .buscador > :last-child {
+  form.buscador[role="search"] > input[type="search"],
+  form.buscador[role="search"] > select,
+  form.buscador[role="search"] > button {
     width: 100%;
     margin: 0;
-    border-radius: 2rem;
-  }
-
-  .tabla-clientes,
-  .tabla-clientes tbody,
-  .tabla-clientes tr,
-  .tabla-clientes td {
-    display: block;
-    width: 100%;
-  }
-
-  .tabla-clientes {
-    background: transparent;
-  }
-
-  .tabla-clientes thead {
-    display: none;
-  }
-
-  .tabla-clientes tr {
-    background: var(--blanco);
-    border: 2px solid var(--menta);
     border-radius: 0.8rem;
-    margin-bottom: 0.8rem;
-    overflow: hidden;
-  }
-
-  .tabla-clientes td {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    text-align: right;
-    overflow-wrap: anywhere;
-  }
-
-  .tabla-clientes td::before {
-    content: attr(data-etiqueta);
-    flex-shrink: 0;
-    font-weight: 700;
-    text-align: left;
   }
 }

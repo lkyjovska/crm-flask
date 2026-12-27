@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_campos.html" import campo, etiqueta %}
+{% from "_campos.html" import campo, correo, etiqueta %}
 {% block titulo %}{{ cliente.nombre }}{% endblock %}
 {% block contenido %}
 <p><a href="{{ url_for('clientes.lista') }}">← Clientes</a></p>
@@ -10,7 +10,7 @@
     {{ etiqueta(cliente.estado) }}
   </header>
   <dl class="datos">
-    <dt>Correo</dt><dd>{{ cliente.email or "—" }}</dd>
+    <dt>Correo</dt><dd>{{ correo(cliente.email) }}</dd>
     <dt>Teléfono</dt><dd>{{ cliente.telefono or "—" }}</dd>
     <dt>Empresa</dt><dd>{{ cliente.empresa or "—" }}</dd>
     <dt>Alta</dt><dd>{{ cliente.creado_en | fecha }}</dd>
