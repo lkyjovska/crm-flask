@@ -111,6 +111,43 @@
   outline-color: var(--blanco);
 }
 
+/* ---------- Pantalla de entrada ---------- */
+.entrada {
+  max-width: 26rem;
+  margin: 1rem auto 2rem;
+  text-align: center;
+  border-top: 0.6rem solid var(--frambuesa);
+}
+
+.entrada img {
+  margin-bottom: 0.5rem;
+}
+
+.entrada h1 {
+  margin-bottom: 0.25rem;
+  font-size: 2.4rem;
+}
+
+.lema {
+  display: inline-block;
+  padding: 0.15rem 0.9rem;
+  border-radius: 2rem;
+  background: var(--menta);
+  color: var(--menta-texto);
+}
+
+.entrada form {
+  text-align: left;
+}
+
+.aviso-error {
+  padding: 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--rosa);
+  color: var(--rosa-texto);
+  font-weight: 700;
+}
+
 /* ---------- Botones ---------- */
 button,
 [type="submit"],

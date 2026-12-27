@@ -17,6 +17,13 @@ def test_el_logo_es_un_svg_valido(client):
     assert raiz.tag == "{http://www.w3.org/2000/svg}svg"
 
 
+def test_la_entrada_muestra_el_logo_grande_y_el_nombre(client):
+    pagina = client.get("/login").text
+
+    assert "<h1>Huellas</h1>" in pagina
+    assert 'width="144" height="144"' in pagina
+
+
 def estilos_de(pagina):
     return re.findall(r'<link rel="stylesheet" href="([^"]+)"', pagina)
 
