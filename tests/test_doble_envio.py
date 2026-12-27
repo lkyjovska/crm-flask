@@ -44,6 +44,29 @@ def test_sin_sesion_vuelve_al_login_con_un_aviso(app, client):
         assert "access_token" not in sesion
 
 
+def test_doble_toque_en_salir(app, logueado):
+    app.config["WTF_CSRF_ENABLED"] = True
+    pagina = logueado.get("/").text
+    token = re.search(r'name="csrf_token" value="([^"]+)"', pagina)[1]
+    primero = logueado.post("/logout", data={"csrf_token": token})
+
+    segundo = logueado.post("/logout", data={"csrf_token": token})
+
+    assert primero.location == segundo.location == "/login"
+    entrada = logueado.get("/login").text
+    assert entrada.count("Has cerrado la sesión.") == 1
+
+
+def test_salir_con_un_token_falso_no_cierra_la_sesion(app, logueado):
+    app.config["WTF_CSRF_ENABLED"] = True
+
+    respuesta = logueado.post("/logout", data={"csrf_token": "token-falso"})
+
+    assert respuesta.status_code == 400
+    with logueado.session_transaction() as sesion:
+        assert "access_token" in sesion
+
+
 def test_los_demas_formularios_siguen_rechazando_con_400(app, logueado):
     app.config["WTF_CSRF_ENABLED"] = True
 

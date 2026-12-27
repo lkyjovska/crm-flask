@@ -105,6 +105,12 @@ def registrar_errores(app):
                 return redirect(url_for("clientes.lista"))
             flash("El formulario había caducado. Vuelve a intentarlo.")
             return redirect(url_for("auth.login"))
+        # Doble toque en «Salir»: el primero ya cerró la sesión. Con la sesión
+        # abierta, un token que no vale se sigue rechazando.
+        if request.endpoint == "auth.logout" and "access_token" not in session:
+            session.clear()  # para no repetir el aviso del primer envío
+            flash("Has cerrado la sesión.")
+            return redirect(url_for("auth.login"))
         return pagina_de_error(
             400, "El formulario ha caducado. Recarga la página y vuelve a enviarlo."
         )
