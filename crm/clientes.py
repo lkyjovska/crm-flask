@@ -1,0 +1,169 @@
+"""Pantallas de clientes y sus notas."""
+
+from datetime import datetime
+
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from postgrest.exceptions import APIError
+
+from crm.auth import login_required
+from crm.db import db
+from crm.forms import ESTADOS, limpiar
+from crm.forms_clientes import ClienteForm, NotaForm
+
+bp = Blueprint("clientes", __name__)
+
+POR_PAGINA = 20
+CAMPOS_BUSQUEDA = ("nombre", "email", "telefono", "empresa")
+
+
+def filtro_de_busqueda(texto):
+    """Filtro `or` de PostgREST que busca `texto` de forma literal.
+
+    Primero se escapan los comodines de LIKE y después las comillas, para que
+    comas, puntos o paréntesis no puedan añadir condiciones al filtro.
+    PostgREST convierte `*` en `%` y no permite escaparlo: se usa `_`.
+    """
+    patron = texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    patron = patron.replace("*", "_")
+    valor = patron.replace("\\", "\\\\").replace('"', '\\"')
+    return ",".join(f'{campo}.ilike."%{valor}%"' for campo in CAMPOS_BUSQUEDA)
+
+
+@bp.get("/")
+@login_required
+def lista():
+    texto = limpiar(request.args.get("q"))[:100]
+    estado = request.args.get("estado", "")
+    if estado not in ESTADOS:
+        estado = ""
+    pagina = min(max(request.args.get("pagina", 1, type=int), 1), 10_000)
+
+    consulta = db().table("clientes").select("*")
+    if texto:
+        consulta = consulta.or_(filtro_de_busqueda(texto))
+    if estado:
+        consulta = consulta.eq("estado", estado)
+
+    # Se pide una fila de más para saber si hay página siguiente.
+    inicio = (pagina - 1) * POR_PAGINA
+    filas = (
+        consulta.order("creado_en", desc=True)
+        .order("nombre")
+        .range(inicio, inicio + POR_PAGINA)
+        .execute()
+        .data
+    )
+
+    return render_template(
+        "lista.html",
+        clientes=filas[:POR_PAGINA],
+        hay_siguiente=len(filas) > POR_PAGINA,
+        pagina=pagina,
+        q=texto,
+        estado=estado,
+        estados=ESTADOS,
+    )
+
+
+CORREO_REPETIDO = "Ya existe un cliente con ese correo."
+
+
+def obtener_cliente(cliente_id):
+    filas = (
+        db().table("clientes").select("*").eq("id", str(cliente_id)).limit(1)
+        .execute().data
+    )
+    if not filas:
+        abort(404)
+    return filas[0]
+
+
+def guardar(form, consulta):
+    """Ejecuta el alta o la edición. Devuelve None si el correo ya existe."""
+    try:
+        return consulta.execute().data
+    except APIError as error:
+        if error.code != "23505":  # unique_violation
+            raise
+        form.email.errors.append(CORREO_REPETIDO)
+        return None
+
+
+@bp.app_template_filter("fecha")
+def fecha(valor):
+    """De la marca ISO de Supabase a dd/mm/aaaa (en UTC)."""
+    return datetime.fromisoformat(valor).strftime("%d/%m/%Y")
+
+
+@bp.route("/clientes/<uuid:cliente_id>", methods=["GET", "POST"])
+@login_required
+def ficha(cliente_id):
+    cliente = obtener_cliente(cliente_id)
+    form = NotaForm()
+    if form.validate_on_submit():
+        nota = {"cliente_id": str(cliente_id), "texto": form.texto.data}
+        try:
+            db().table("notas").insert(nota).execute()
+        except APIError as error:
+            if error.code != "23503":  # el cliente se acaba de dar de baja
+                raise
+            abort(404)
+        flash("Nota añadida.")
+        return redirect(url_for("clientes.ficha", cliente_id=cliente_id))
+
+    notas = (
+        db().table("notas").select("*").eq("cliente_id", str(cliente_id))
+        .order("creado_en", desc=True).order("id", desc=True)
+        .execute().data
+    )
+    return render_template("detalle.html", cliente=cliente, notas=notas, form=form)
+
+
+@bp.route("/clientes/nuevo", methods=["GET", "POST"])
+@login_required
+def alta():
+    form = ClienteForm()
+    if form.validate_on_submit():
+        if guardar(form, db().table("clientes").insert(form.datos())) is not None:
+            flash("Cliente creado.")
+            return redirect(url_for("clientes.lista"))
+    return render_template("formulario.html", form=form, titulo="Nuevo cliente")
+
+
+@bp.route("/clientes/<uuid:cliente_id>/editar", methods=["GET", "POST"])
+@login_required
+def edicion(cliente_id):
+    cliente = obtener_cliente(cliente_id)
+    form = ClienteForm(data=cliente)
+    if form.validate_on_submit():
+        consulta = (
+            db().table("clientes").update(form.datos()).eq("id", str(cliente_id))
+        )
+        filas = guardar(form, consulta)
+        if filas is not None:
+            if not filas:  # se dio de baja mientras se editaba
+                abort(404)
+            flash("Cambios guardados.")
+            return redirect(url_for("clientes.lista"))
+    return render_template("formulario.html", form=form, titulo="Editar cliente")
+
+
+@bp.route("/clientes/<uuid:cliente_id>/baja", methods=["GET", "POST"])
+@login_required
+def baja(cliente_id):
+    if request.method == "GET":
+        return render_template(
+            "confirmar_baja.html", cliente=obtener_cliente(cliente_id)
+        )
+    if not db().table("clientes").delete().eq("id", str(cliente_id)).execute().data:
+        abort(404)
+    flash("Cliente dado de baja.")
+    return redirect(url_for("clientes.lista"))

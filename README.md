@@ -1,0 +1,111 @@
+# CRM Clínica Veterinaria Huellas
+
+CRM con Flask 3, Supabase y Vercel. **Proyecto educativo: la clínica es ficticia y
+todos los datos son inventados.**
+
+Permite entrar con usuario y contraseña, listar y buscar clientes, darlos de alta,
+editarlos y darlos de baja, y añadir notas a cada uno.
+
+## Seguridad: login y Row Level Security
+
+La app solo usa la clave **publishable**, que identifica el proyecto pero no a
+ninguna persona. Tras el login, cada consulta lleva el token del usuario y las
+políticas RLS de la base de datos deciden qué puede hacer. Solo accede a los datos
+quien tenga una fila en la tabla `personal`; tener una cuenta en Supabase no basta.
+
+El token se guarda en la cookie de sesión de Flask, que va **firmada pero no
+cifrada**: no se puede falsificar, pero quien tenga la cookie puede leer su
+contenido.
+
+## Preparar Supabase
+
+1. Crea un proyecto en Supabase.
+2. En el SQL Editor, ejecuta en este orden:
+   - `supabase/schema.sql`: tablas, permisos y políticas (una sola vez).
+   - `supabase/pruebas_rls.sql`: debe devolver `Pruebas RLS superadas`. El editor
+     puede avisar de operaciones destructivas; todo se deshace con `rollback`.
+   - `supabase/datos_demo.sql` (opcional): 8 clientes inventados con sus notas.
+3. En Authentication, **desactiva el registro público**.
+4. En Authentication > Users, crea cada usuario del equipo.
+5. Autoriza a cada uno, cambiando el nombre y el correo:
+
+   ```sql
+   insert into public.personal (user_id, nombre)
+   select id, 'Ana Prueba' from auth.users where email = 'ana@huellas.example';
+   ```
+
+Para retirar el acceso a alguien, borra su fila de `personal`.
+
+## Variables de entorno
+
+| Variable | Obligatoria | Contenido |
+|---|---|---|
+| `SUPABASE_URL` | Sí | URL del proyecto |
+| `SUPABASE_KEY` | Sí | Clave publishable (`sb_publishable_...`) |
+| `FLASK_SECRET_KEY` | Sí | Cadena aleatoria larga para firmar la sesión |
+| `COOKIE_SECURE` | No | `true` por defecto. `false` solo en local por HTTP |
+
+La app no arranca si falta una obligatoria o si la clave no es la publishable.
+
+Para generar `FLASK_SECRET_KEY`:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## Arrancar en local (Windows, PowerShell)
+
+```powershell
+python -m venv venv                 # solo si no existe
+.\venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env         # solo si no tienes .env
+```
+
+Rellena `.env` y pon `COOKIE_SECURE=false`. Después:
+
+```powershell
+.\venv\Scripts\python.exe -m flask run
+```
+
+Abre <http://127.0.0.1:5000>. `flask run` carga `.env` automáticamente. No subas
+ese archivo a git.
+
+`GET /salud` responde `{"estado":"ok"}` sin login. Solo indica que la app está
+arrancada; no comprueba la conexión con Supabase.
+
+## Tests
+
+```powershell
+.\venv\Scripts\python.exe -m pytest
+```
+
+No usan red ni tu proyecto: emplean un Supabase simulado
+(`tests/fake_supabase.py`) y la librería real contra un servidor HTTP falso.
+El simulado **no prueba las políticas RLS**; para eso está
+`supabase/pruebas_rls.sql`.
+
+## Desplegar en Vercel
+
+1. Importa el repositorio en Vercel. Detecta Flask a partir de `requirements.txt`
+   y usa `app` de `app.py`.
+2. En Settings > Environment Variables, añade `SUPABASE_URL`, `SUPABASE_KEY` y
+   `FLASK_SECRET_KEY`. No definas `COOKIE_SECURE`.
+3. Despliega y comprueba `/salud` y el login.
+
+La versión de Python la fija `.python-version` (3.12). En local se ha probado con
+3.15, así que prueba primero un despliegue de vista previa.
+
+## Estructura
+
+```
+app.py                   punto de entrada y páginas de error
+crm/config.py            variables de entorno
+crm/db.py                un cliente de Supabase por petición
+crm/auth.py              login, logout y renovación de la sesión
+crm/clientes.py          clientes y notas
+crm/forms.py             formulario de login
+crm/forms_clientes.py    formularios de clientes y notas
+templates/               plantillas Jinja con Pico.css
+supabase/                esquema, pruebas RLS y datos de demostración
+tests/                   tests con pytest
+```

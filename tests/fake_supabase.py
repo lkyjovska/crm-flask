@@ -1,0 +1,273 @@
+"""Supabase simulado en memoria.
+
+Imita lo que la app usa de Auth y PostgREST, incluidos sus errores. NO prueba
+las políticas RLS reales: para eso está supabase/pruebas_rls.sql.
+"""
+
+import re
+import time
+import uuid
+from types import SimpleNamespace
+
+from postgrest.exceptions import APIError
+from supabase_auth.errors import AuthApiError
+
+CLAVE = "contrasena-de-prueba"
+
+
+def error_api(codigo):
+    return APIError({"code": codigo, "message": "simulado", "details": "", "hint": ""})
+
+
+CONDICION = re.compile(r'(\w+)\.ilike\."((?:\\.|[^"\\])*)"(,|$)')
+
+
+CAMPOS_CLIENTE = {"nombre", "email", "telefono", "empresa", "estado"}
+# Los mismos permisos por operación y columna que los GRANT del SQL.
+COLUMNAS_ESCRIBIBLES = {
+    ("clientes", "insert"): CAMPOS_CLIENTE,
+    ("clientes", "update"): CAMPOS_CLIENTE,
+    ("clientes", "delete"): set(),
+    ("notas", "insert"): {"cliente_id", "texto"},
+}
+
+
+def patron_like(patron):
+    """Traduce un patrón ILIKE de PostgREST a una expresión regular."""
+    partes = []
+    for escapado, simple in re.findall(r"\\(.)|(.)", patron, re.DOTALL):
+        if simple in ("%", "*"):
+            partes.append(".*")
+        elif simple == "_":
+            partes.append(".")
+        else:
+            partes.append(re.escape(escapado or simple))
+    return re.compile("".join(partes), re.IGNORECASE | re.DOTALL)
+
+
+class FakeSupabase:
+    """El «servidor»: datos compartidos por todos los clientes creados."""
+
+    def __init__(self):
+        self.usuarios = {}
+        self.tokens = {}
+        self.refrescos = {}
+        self.revocados = []
+        self.tablas = {"personal": [], "clientes": [], "notas": []}
+        self.clientes_creados = []
+        self.fallo = None
+        self.crear_usuario("ana@example.com", personal=True)
+        self.crear_usuario("ajeno@example.com", personal=False)
+
+    def crear_usuario(self, email, personal):
+        user_id = str(uuid.uuid4())
+        self.usuarios[email] = user_id
+        if personal:
+            self.tablas["personal"].append({"user_id": user_id, "nombre": "Prueba"})
+
+    def crear_fila_cliente(self, **campos):
+        numero = len(self.tablas["clientes"])
+        fila = {
+            "id": str(uuid.uuid4()),
+            "nombre": f"Cliente {numero:03d}",
+            "email": None,
+            "telefono": None,
+            "empresa": None,
+            "estado": "lead",
+            "creado_en": "2026-01-01T10:00:00+00:00",
+            **campos,
+        }
+        self.tablas["clientes"].append(fila)
+        return fila
+
+    def factory(self, url, key, options=None):
+        cliente = FakeClient(self)
+        self.clientes_creados.append(cliente)
+        return cliente
+
+    def nueva_sesion(self, user_id, duracion=3600):
+        token = f"token-{uuid.uuid4()}"
+        refresco = f"refresco-{uuid.uuid4()}"
+        self.tokens[token] = user_id
+        self.refrescos[refresco] = user_id
+        sesion = SimpleNamespace(
+            access_token=token,
+            refresh_token=refresco,
+            expires_at=int(time.time()) + duracion,
+        )
+        email = next(e for e, u in self.usuarios.items() if u == user_id)
+        return SimpleNamespace(
+            session=sesion, user=SimpleNamespace(id=user_id, email=email)
+        )
+
+
+class FakeClient:
+    def __init__(self, servidor):
+        self.servidor = servidor
+        self.token = None
+        self.auth = FakeAuth(servidor)
+        self.postgrest = SimpleNamespace(auth=self._usar_token)
+
+    def _usar_token(self, token):
+        self.token = token
+
+    def table(self, nombre):
+        return FakeQuery(self.servidor, self.token, nombre)
+
+
+class FakeAuth:
+    def __init__(self, servidor):
+        self.servidor = servidor
+        self.admin = SimpleNamespace(sign_out=self._sign_out)
+
+    def _comprobar_fallo(self):
+        if self.servidor.fallo:
+            raise self.servidor.fallo
+
+    def sign_in_with_password(self, datos):
+        self._comprobar_fallo()
+        user_id = self.servidor.usuarios.get(datos["email"])
+        if user_id is None or datos["password"] != CLAVE:
+            raise AuthApiError("Invalid login credentials", 400, "invalid_credentials")
+        return self.servidor.nueva_sesion(user_id)
+
+    def refresh_session(self, refresco):
+        self._comprobar_fallo()
+        user_id = self.servidor.refrescos.pop(refresco, None)
+        if user_id is None:
+            raise AuthApiError("Invalid Refresh Token", 400, "refresh_token_not_found")
+        return self.servidor.nueva_sesion(user_id)
+
+    def _sign_out(self, token, scope="global"):
+        self.servidor.revocados.append(token)
+        self.servidor.tokens.pop(token, None)
+
+
+class FakeQuery:
+    def __init__(self, servidor, token, tabla):
+        self.servidor = servidor
+        self.token = token
+        self.tabla = tabla
+        self.filtros = []
+        self.orden = []
+        self.tramo = None
+        self.operacion = "select"
+        self.cambios = None
+
+    def select(self, columnas="*"):
+        return self
+
+    def insert(self, datos):
+        self.operacion, self.cambios = "insert", datos
+        return self
+
+    def update(self, datos):
+        self.operacion, self.cambios = "update", datos
+        return self
+
+    def delete(self):
+        self.operacion = "delete"
+        return self
+
+    def eq(self, columna, valor):
+        self.filtros.append(lambda fila: str(fila.get(columna)) == str(valor))
+        return self
+
+    def or_(self, filtro):
+        condiciones, posicion = [], 0
+        while posicion < len(filtro):
+            trozo = CONDICION.match(filtro, posicion)
+            if not trozo:
+                raise error_api("PGRST100")  # filtro mal formado
+            valor = re.sub(r"\\(.)", r"\1", trozo[2])
+            condiciones.append((trozo[1], patron_like(valor)))
+            posicion = trozo.end()
+        self.filtros.append(
+            lambda fila: any(
+                fila.get(columna) is not None and patron.fullmatch(fila[columna])
+                for columna, patron in condiciones
+            )
+        )
+        return self
+
+    def order(self, columna, desc=False):
+        self.orden.append((columna, desc))
+        return self
+
+    def range(self, inicio, fin):
+        self.tramo = (inicio, fin)
+        return self
+
+    def limit(self, maximo):
+        return self.range(0, maximo - 1)
+
+    def execute(self):
+        if self.servidor.fallo:
+            raise self.servidor.fallo
+        if self.token is None:
+            raise error_api("42501")  # anon no tiene ningún permiso
+        user_id = self.servidor.tokens.get(self.token)
+        if user_id is None:
+            raise error_api("PGRST303")
+        return SimpleNamespace(data=self._resultado(user_id))
+
+    def _resultado(self, user_id):
+        personal = self.servidor.tablas["personal"]
+        es_personal = any(p["user_id"] == user_id for p in personal)
+        filas = self.servidor.tablas[self.tabla]
+        if self.operacion != "select":
+            self._comprobar_escritura()
+        if self.operacion == "insert":
+            if not es_personal:
+                raise error_api("42501")
+            return [dict(self._insertar())]
+        if self.tabla == "personal":
+            filas = [f for f in filas if f["user_id"] == user_id]
+        elif not es_personal:
+            filas = []
+        filas = [f for f in filas if all(filtro(f) for filtro in self.filtros)]
+        for columna, desc in reversed(self.orden):
+            filas = sorted(filas, key=lambda f: f[columna], reverse=desc)
+        if self.tramo:
+            filas = filas[self.tramo[0] : self.tramo[1] + 1]
+        if self.operacion == "update":
+            for fila in filas:
+                self._comprobar_correo(fila)
+                fila.update(self.cambios)
+        if self.operacion == "delete":
+            self._borrar(filas)
+        return [dict(f) for f in filas]
+
+    def _comprobar_escritura(self):
+        permitidas = COLUMNAS_ESCRIBIBLES.get((self.tabla, self.operacion))
+        if permitidas is None or not set(self.cambios or ()) <= permitidas:
+            raise error_api("42501")
+
+    def _comprobar_correo(self, propia=None):
+        if self.tabla != "clientes" or self.cambios.get("email") is None:
+            return
+        for fila in self.servidor.tablas["clientes"]:
+            if fila is not propia and fila["email"] == self.cambios["email"]:
+                raise error_api("23505")
+
+    def _insertar(self):
+        if self.tabla == "notas":
+            clientes = self.servidor.tablas["clientes"]
+            if all(c["id"] != self.cambios["cliente_id"] for c in clientes):
+                raise error_api("23503")
+            notas = self.servidor.tablas["notas"]
+            nota = {
+                "id": len(notas) + 1,
+                "creado_en": "2026-02-03T10:00:00+00:00",
+                **self.cambios,
+            }
+            notas.append(nota)
+            return nota
+        self._comprobar_correo()
+        return self.servidor.crear_fila_cliente(**self.cambios)
+
+    def _borrar(self, filas):
+        ids = {f["id"] for f in filas}
+        tablas = self.servidor.tablas
+        tablas["clientes"] = [f for f in tablas["clientes"] if f["id"] not in ids]
+        tablas["notas"] = [n for n in tablas["notas"] if n["cliente_id"] not in ids]
