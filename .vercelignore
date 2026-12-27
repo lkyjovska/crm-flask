@@ -1,0 +1,8 @@
+venv/
+tests/
+.claude/
+.env
+.env.*
+__pycache__/
+.pytest_cache/
+/supabase/

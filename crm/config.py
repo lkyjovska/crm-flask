@@ -1,0 +1,44 @@
+"""Configuración de la aplicación a partir de variables de entorno."""
+
+import os
+
+OBLIGATORIAS = ("SUPABASE_URL", "SUPABASE_KEY", "FLASK_SECRET_KEY")
+PREFIJO_PUBLISHABLE = "sb_publishable_"
+
+
+class ErrorConfiguracion(RuntimeError):
+    """Falta una variable de entorno o tiene un valor no permitido."""
+
+
+def cargar_config(entorno=None):
+    """Devuelve el diccionario de configuración de Flask.
+
+    Falla al arrancar si la configuración no es válida. Los mensajes nombran
+    las variables, nunca sus valores.
+    """
+    entorno = os.environ if entorno is None else entorno
+    valores = {nombre: entorno.get(nombre, "").strip() for nombre in OBLIGATORIAS}
+
+    faltan = [nombre for nombre, valor in valores.items() if not valor]
+    if faltan:
+        raise ErrorConfiguracion(
+            "Faltan variables de entorno: " + ", ".join(faltan)
+        )
+
+    if not valores["SUPABASE_KEY"].startswith(PREFIJO_PUBLISHABLE):
+        raise ErrorConfiguracion(
+            "SUPABASE_KEY debe ser la clave publishable "
+            f"(empieza por {PREFIJO_PUBLISHABLE})."
+        )
+
+    # Secure solo se desactiva de forma explícita.
+    cookie_segura = entorno.get("COOKIE_SECURE", "true").strip().lower()
+
+    return {
+        "SUPABASE_URL": valores["SUPABASE_URL"],
+        "SUPABASE_KEY": valores["SUPABASE_KEY"],
+        "SECRET_KEY": valores["FLASK_SECRET_KEY"],
+        "SESSION_COOKIE_SECURE": cookie_segura not in ("false", "0", "no"),
+        "SESSION_COOKIE_HTTPONLY": True,
+        "SESSION_COOKIE_SAMESITE": "Lax",
+    }
