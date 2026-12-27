@@ -2,6 +2,7 @@
 {% block titulo %}Clientes{% endblock %}
 {% block contenido %}
 <h1>Clientes</h1>
+<p><a href="{{ url_for('clientes.alta') }}" role="button">Nuevo cliente</a></p>
 
 <form method="get" role="search">
   <input type="search" name="q" value="{{ q }}" maxlength="100"
@@ -19,7 +20,7 @@
 <div class="overflow-auto">
   <table>
     <thead>
-      <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Estado</th></tr>
+      <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Estado</th><th>Acciones</th></tr>
     </thead>
     <tbody>
       {% for c in clientes %}
@@ -29,6 +30,10 @@
         <td>{{ c.telefono or "—" }}</td>
         <td>{{ c.empresa or "—" }}</td>
         <td>{{ c.estado }}</td>
+        <td>
+          <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>
+          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}">Baja</a>
+        </td>
       </tr>
       {% endfor %}
     </tbody>

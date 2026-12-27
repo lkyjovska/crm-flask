@@ -95,3 +95,140 @@ def test_sesion_rechazada_por_la_base_de_datos(logueado, supabase):
     assert respuesta.location == "/login"
     with logueado.session_transaction() as sesion:
         assert "access_token" not in sesion
+
+
+FORMULARIO = {
+    "nombre": "  Nerea Salas  ",
+    "email": " Nerea@Example.com ",
+    "telefono": "",
+    "empresa": "",
+    "estado": "lead",
+}
+
+
+def guardados(supabase):
+    return supabase.tablas["clientes"]
+
+
+def test_alta(logueado, supabase):
+    respuesta = logueado.post("/clientes/nuevo", data=FORMULARIO)
+
+    assert respuesta.location == "/"
+    (cliente,) = guardados(supabase)
+    assert cliente["nombre"] == "Nerea Salas"
+    assert cliente["email"] == "nerea@example.com"
+    assert cliente["telefono"] is None
+    assert cliente["empresa"] is None
+    assert "Cliente creado" in logueado.get("/").text
+
+
+def test_varios_clientes_sin_correo(logueado, supabase):
+    for _ in range(2):
+        logueado.post("/clientes/nuevo", data={**FORMULARIO, "email": "  "})
+
+    assert [c["email"] for c in guardados(supabase)] == [None, None]
+
+
+def test_correo_repetido_en_el_alta(logueado, supabase):
+    supabase.crear_fila_cliente(email="nerea@example.com")
+
+    respuesta = logueado.post("/clientes/nuevo", data=FORMULARIO)
+
+    assert respuesta.status_code == 200
+    assert "Ya existe un cliente con ese correo." in respuesta.text
+    assert len(guardados(supabase)) == 1
+
+
+@pytest.mark.parametrize(
+    "cambios, mensaje",
+    [
+        ({"nombre": "   "}, "El nombre es obligatorio."),
+        ({"nombre": "a" * 101}, "Máximo 100 caracteres."),
+        ({"email": "no-vale"}, "El correo no es válido."),
+        ({"telefono": "1" * 31}, "Máximo 30 caracteres."),
+        ({"empresa": "a" * 101}, "Máximo 100 caracteres."),
+        ({"estado": "otro"}, "Not a valid choice"),
+    ],
+)
+def test_validacion_del_alta(logueado, supabase, cambios, mensaje):
+    respuesta = logueado.post("/clientes/nuevo", data={**FORMULARIO, **cambios})
+
+    assert respuesta.status_code == 200
+    assert mensaje in respuesta.text
+    assert guardados(supabase) == []
+
+
+def test_edicion(logueado, supabase):
+    cliente = supabase.crear_fila_cliente(nombre="Antes", telefono="600")
+    ruta = f"/clientes/{cliente['id']}/editar"
+
+    assert 'value="Antes"' in logueado.get(ruta).text
+    respuesta = logueado.post(ruta, data={**FORMULARIO, "estado": "activo"})
+
+    assert respuesta.location == "/"
+    assert cliente["nombre"] == "Nerea Salas"
+    assert cliente["estado"] == "activo"
+    assert cliente["telefono"] is None
+
+
+def test_editar_conservando_su_correo(logueado, supabase):
+    cliente = supabase.crear_fila_cliente(email="nerea@example.com")
+
+    respuesta = logueado.post(f"/clientes/{cliente['id']}/editar", data=FORMULARIO)
+
+    assert respuesta.status_code == 302
+
+
+def test_correo_repetido_en_la_edicion(logueado, supabase):
+    supabase.crear_fila_cliente(email="nerea@example.com")
+    otro = supabase.crear_fila_cliente(nombre="Otro")
+
+    respuesta = logueado.post(f"/clientes/{otro['id']}/editar", data=FORMULARIO)
+
+    assert "Ya existe un cliente con ese correo." in respuesta.text
+    assert otro["nombre"] == "Otro"
+
+
+def test_baja_pide_confirmacion(logueado, supabase):
+    cliente = supabase.crear_fila_cliente(nombre="Se va")
+
+    respuesta = logueado.get(f"/clientes/{cliente['id']}/baja")
+
+    assert "Dar de baja a Se va" in respuesta.text
+    assert "Proyecto educativo · Clínica ficticia" in respuesta.text
+    assert guardados(supabase) == [cliente]
+
+
+def test_baja(logueado, supabase):
+    cliente = supabase.crear_fila_cliente()
+
+    respuesta = logueado.post(f"/clientes/{cliente['id']}/baja")
+
+    assert respuesta.location == "/"
+    assert guardados(supabase) == []
+
+
+@pytest.mark.parametrize("accion", ["editar", "baja"])
+@pytest.mark.parametrize("metodo", ["GET", "POST"])
+def test_cliente_inexistente(logueado, accion, metodo):
+    ruta = f"/clientes/00000000-0000-4000-8000-000000000000/{accion}"
+
+    respuesta = logueado.open(ruta, method=metodo, data=FORMULARIO)
+
+    assert respuesta.status_code == 404
+
+
+def test_baja_sin_csrf_rechazada(app, logueado, supabase):
+    cliente = supabase.crear_fila_cliente()
+    app.config["WTF_CSRF_ENABLED"] = True
+
+    respuesta = logueado.post(f"/clientes/{cliente['id']}/baja")
+
+    assert respuesta.status_code == 400
+    assert guardados(supabase) == [cliente]
+
+
+def test_pie_en_el_formulario(logueado):
+    pagina = logueado.get("/clientes/nuevo")
+
+    assert "Proyecto educativo · Clínica ficticia" in pagina.text

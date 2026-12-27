@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_campos.html" import campo %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<h1>{{ titulo }}</h1>
+<form method="post" novalidate>
+  {{ form.csrf_token }}
+  {{ campo(form.nombre) }}
+  {{ campo(form.email) }}
+  {{ campo(form.telefono) }}
+  {{ campo(form.empresa) }}
+  {{ campo(form.estado) }}
+  {{ form.enviar() }}
+</form>
+<p><a href="{{ url_for('clientes.lista') }}">Cancelar</a></p>
+{% endblock %}

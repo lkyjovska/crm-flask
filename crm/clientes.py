@@ -1,10 +1,20 @@
 """Pantallas de clientes."""
 
-from flask import Blueprint, render_template, request
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from postgrest.exceptions import APIError
 
 from crm.auth import login_required
 from crm.db import db
 from crm.forms import ESTADOS, limpiar
+from crm.forms_clientes import ClienteForm
 
 bp = Blueprint("clientes", __name__)
 
@@ -59,3 +69,69 @@ def lista():
         estado=estado,
         estados=ESTADOS,
     )
+
+
+CORREO_REPETIDO = "Ya existe un cliente con ese correo."
+
+
+def obtener_cliente(cliente_id):
+    filas = (
+        db().table("clientes").select("*").eq("id", str(cliente_id)).limit(1)
+        .execute().data
+    )
+    if not filas:
+        abort(404)
+    return filas[0]
+
+
+def guardar(form, consulta):
+    """Ejecuta el alta o la edición. Devuelve None si el correo ya existe."""
+    try:
+        return consulta.execute().data
+    except APIError as error:
+        if error.code != "23505":  # unique_violation
+            raise
+        form.email.errors.append(CORREO_REPETIDO)
+        return None
+
+
+@bp.route("/clientes/nuevo", methods=["GET", "POST"])
+@login_required
+def alta():
+    form = ClienteForm()
+    if form.validate_on_submit():
+        if guardar(form, db().table("clientes").insert(form.datos())) is not None:
+            flash("Cliente creado.")
+            return redirect(url_for("clientes.lista"))
+    return render_template("formulario.html", form=form, titulo="Nuevo cliente")
+
+
+@bp.route("/clientes/<uuid:cliente_id>/editar", methods=["GET", "POST"])
+@login_required
+def edicion(cliente_id):
+    cliente = obtener_cliente(cliente_id)
+    form = ClienteForm(data=cliente)
+    if form.validate_on_submit():
+        consulta = (
+            db().table("clientes").update(form.datos()).eq("id", str(cliente_id))
+        )
+        filas = guardar(form, consulta)
+        if filas is not None:
+            if not filas:  # se dio de baja mientras se editaba
+                abort(404)
+            flash("Cambios guardados.")
+            return redirect(url_for("clientes.lista"))
+    return render_template("formulario.html", form=form, titulo="Editar cliente")
+
+
+@bp.route("/clientes/<uuid:cliente_id>/baja", methods=["GET", "POST"])
+@login_required
+def baja(cliente_id):
+    if request.method == "GET":
+        return render_template(
+            "confirmar_baja.html", cliente=obtener_cliente(cliente_id)
+        )
+    if not db().table("clientes").delete().eq("id", str(cliente_id)).execute().data:
+        abort(404)
+    flash("Cliente dado de baja.")
+    return redirect(url_for("clientes.lista"))

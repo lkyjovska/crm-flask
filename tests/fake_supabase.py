@@ -22,6 +22,15 @@ def error_api(codigo):
 CONDICION = re.compile(r'(\w+)\.ilike\."((?:\\.|[^"\\])*)"(,|$)')
 
 
+CAMPOS_CLIENTE = {"nombre", "email", "telefono", "empresa", "estado"}
+# Los mismos permisos por operación y columna que los GRANT del SQL.
+COLUMNAS_ESCRIBIBLES = {
+    ("clientes", "insert"): CAMPOS_CLIENTE,
+    ("clientes", "update"): CAMPOS_CLIENTE,
+    ("clientes", "delete"): set(),
+}
+
+
 def patron_like(patron):
     """Traduce un patrón ILIKE de PostgREST a una expresión regular."""
     partes = []
@@ -141,8 +150,22 @@ class FakeQuery:
         self.filtros = []
         self.orden = []
         self.tramo = None
+        self.operacion = "select"
+        self.cambios = None
 
     def select(self, columnas="*"):
+        return self
+
+    def insert(self, datos):
+        self.operacion, self.cambios = "insert", datos
+        return self
+
+    def update(self, datos):
+        self.operacion, self.cambios = "update", datos
+        return self
+
+    def delete(self):
+        self.operacion = "delete"
         return self
 
     def eq(self, columna, valor):
@@ -191,6 +214,12 @@ class FakeQuery:
         personal = self.servidor.tablas["personal"]
         es_personal = any(p["user_id"] == user_id for p in personal)
         filas = self.servidor.tablas[self.tabla]
+        if self.operacion != "select":
+            self._comprobar_escritura()
+        if self.operacion == "insert":
+            if not es_personal:
+                raise error_api("42501")
+            return [dict(self._insertar())]
         if self.tabla == "personal":
             filas = [f for f in filas if f["user_id"] == user_id]
         elif not es_personal:
@@ -200,4 +229,32 @@ class FakeQuery:
             filas = sorted(filas, key=lambda f: f[columna], reverse=desc)
         if self.tramo:
             filas = filas[self.tramo[0] : self.tramo[1] + 1]
+        if self.operacion == "update":
+            for fila in filas:
+                self._comprobar_correo(fila)
+                fila.update(self.cambios)
+        if self.operacion == "delete":
+            self._borrar(filas)
         return [dict(f) for f in filas]
+
+    def _comprobar_escritura(self):
+        permitidas = COLUMNAS_ESCRIBIBLES.get((self.tabla, self.operacion))
+        if permitidas is None or not set(self.cambios or ()) <= permitidas:
+            raise error_api("42501")
+
+    def _comprobar_correo(self, propia=None):
+        if self.tabla != "clientes" or self.cambios.get("email") is None:
+            return
+        for fila in self.servidor.tablas["clientes"]:
+            if fila is not propia and fila["email"] == self.cambios["email"]:
+                raise error_api("23505")
+
+    def _insertar(self):
+        self._comprobar_correo()
+        return self.servidor.crear_fila_cliente(**self.cambios)
+
+    def _borrar(self, filas):
+        ids = {f["id"] for f in filas}
+        tablas = self.servidor.tablas
+        tablas["clientes"] = [f for f in tablas["clientes"] if f["id"] not in ids]
+        tablas["notas"] = [n for n in tablas["notas"] if n["cliente_id"] not in ids]
