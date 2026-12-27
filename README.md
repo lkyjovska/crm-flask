@@ -17,6 +17,17 @@ El token se guarda en la cookie de sesión de Flask, que va **firmada pero no
 cifrada**: no se puede falsificar, pero quien tenga la cookie puede leer su
 contenido.
 
+La app envía `Content-Security-Policy` (sin `unsafe-inline`, así que no admite
+estilos ni scripts en línea), `X-Frame-Options` y `X-Content-Type-Options`.
+
+## Diseño
+
+Paleta frambuesa y menta, definida al principio de `public/css/huellas.css`;
+`tests/test_contraste.py` comprueba que las parejas de colores cumplen AA. Pico.css
+2.1.1 (licencia MIT) se sirve desde el proyecto, sin CDN. Los estáticos van en
+`public/`: en Vercel los sirve su CDN, con las cabeceras de `vercel.json`, y en
+local los sirve Flask en las mismas rutas.
+
 ## Preparar Supabase
 
 1. Crea un proyecto en Supabase.
@@ -106,6 +117,7 @@ crm/clientes.py          clientes y notas
 crm/forms.py             formulario de login
 crm/forms_clientes.py    formularios de clientes y notas
 templates/               plantillas Jinja con Pico.css
+public/                  hojas de estilo y logo
 supabase/                esquema, pruebas RLS y datos de demostración
 tests/                   tests con pytest
 ```
