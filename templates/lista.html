@@ -15,7 +15,7 @@
 
 <form method="get" role="search" class="buscador">
   <input type="search" name="q" value="{{ q }}" maxlength="100"
-         placeholder="Nombre, correo, teléfono o empresa" aria-label="Buscar">
+         placeholder="Cliente, mascota, correo, teléfono o empresa" aria-label="Buscar">
   <select name="estado" aria-label="Estado">
     <option value="">Todos los estados</option>
     {% for e in estados %}
@@ -29,7 +29,7 @@
 <div class="overflow-auto">
   <table class="tabla-clientes">
     <thead>
-      <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Estado</th><th>Acciones</th></tr>
+      <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Mascotas</th><th>Estado</th><th>Acciones</th></tr>
     </thead>
     <tbody>
       {% for c in clientes %}
@@ -38,6 +38,7 @@
         <td data-etiqueta="Correo">{{ c.email or "—" }}</td>
         <td data-etiqueta="Teléfono">{{ c.telefono or "—" }}</td>
         <td data-etiqueta="Empresa">{{ c.empresa or "—" }}</td>
+        <td data-etiqueta="Mascotas">{{ c.mascotas | sort(attribute="nombre") | map(attribute="nombre") | join(", ") or "—" }}</td>
         <td data-etiqueta="Estado">{{ etiqueta(c.estado) }}</td>
         <td data-etiqueta="Acciones" class="celda-acciones">
           <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>

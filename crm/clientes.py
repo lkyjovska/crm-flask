@@ -21,7 +21,8 @@ from crm.forms_clientes import ClienteForm, NotaForm
 bp = Blueprint("clientes", __name__)
 
 POR_PAGINA = 20
-CAMPOS_BUSQUEDA = ("nombre", "email", "telefono", "empresa")
+# `nombres_mascotas` es un campo calculado definido en supabase/mascotas.sql.
+CAMPOS_BUSQUEDA = ("nombre", "email", "telefono", "empresa", "nombres_mascotas")
 
 
 def filtro_de_busqueda(texto):
@@ -63,7 +64,7 @@ def lista():
         estado = ""
     pagina = min(max(request.args.get("pagina", 1, type=int), 1), 10_000)
 
-    consulta = db().table("clientes").select("*")
+    consulta = db().table("clientes").select("*, mascotas(nombre)")
     if texto:
         consulta = consulta.or_(filtro_de_busqueda(texto))
     if estado:

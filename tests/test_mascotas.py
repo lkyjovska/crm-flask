@@ -32,6 +32,28 @@ def test_sin_mascotas(logueado, cliente):
     assert "no tiene mascotas" in logueado.get(ficha(cliente)).text
 
 
+def test_la_lista_muestra_sus_nombres(logueado, supabase, cliente):
+    supabase.crear_fila_mascota(cliente["id"], nombre="Nala")
+    supabase.crear_fila_mascota(cliente["id"], nombre="Misu")
+
+    pagina = logueado.get("/").text
+
+    assert '<td data-etiqueta="Mascotas">Misu, Nala</td>' in pagina
+
+
+@pytest.mark.parametrize("texto", ["nala", "Mis", "ferrer"])
+def test_buscar_por_mascota_o_por_cliente(logueado, supabase, cliente, texto):
+    otro = supabase.crear_fila_cliente(nombre="Marcos")
+    supabase.crear_fila_mascota(cliente["id"], nombre="Nala")
+    supabase.crear_fila_mascota(cliente["id"], nombre="Misu")
+    supabase.crear_fila_mascota(otro["id"], nombre="Trufa")
+
+    pagina = logueado.get("/", query_string={"q": texto}).text
+
+    assert "Lucía Ferrer" in pagina
+    assert "Marcos" not in pagina
+
+
 def test_solo_las_del_cliente(logueado, supabase, cliente):
     otro = supabase.crear_fila_cliente(nombre="Otro")
     supabase.crear_fila_mascota(otro["id"], nombre="Ajena")

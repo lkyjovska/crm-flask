@@ -173,9 +173,11 @@ class FakeQuery:
         self.cambios = None
         self.contar = False
         self.total = None
+        self.con_mascotas = False
 
     def select(self, columnas="*", count=None):
         self.contar = count == "exact"
+        self.con_mascotas = "mascotas(nombre)" in columnas
         return self
 
     def insert(self, datos):
@@ -203,13 +205,27 @@ class FakeQuery:
             valor = re.sub(r"\\(.)", r"\1", trozo[2])
             condiciones.append((trozo[1], patron_like(valor)))
             posicion = trozo.end()
-        self.filtros.append(
-            lambda fila: any(
-                fila.get(columna) is not None and patron.fullmatch(fila[columna])
-                for columna, patron in condiciones
-            )
-        )
+        def cumple(fila):
+            for columna, patron in condiciones:
+                valor = self._valor(fila, columna)
+                if valor is not None and patron.fullmatch(valor):
+                    return True
+            return False
+
+        self.filtros.append(cumple)
         return self
+
+    def _mascotas_de(self, fila):
+        return sorted(
+            m["nombre"]
+            for m in self.servidor.tablas["mascotas"]
+            if m["cliente_id"] == fila["id"]
+        )
+
+    def _valor(self, fila, columna):
+        if columna == "nombres_mascotas":  # campo calculado del SQL
+            return ", ".join(self._mascotas_de(fila)) or None
+        return fila.get(columna)
 
     def order(self, columna, desc=False):
         self.orden.append((columna, desc))
@@ -260,6 +276,11 @@ class FakeQuery:
                 fila.update(self.cambios)
         if self.operacion == "delete":
             self._borrar(filas)
+        if self.con_mascotas:
+            return [
+                {**f, "mascotas": [{"nombre": n} for n in self._mascotas_de(f)]}
+                for f in filas
+            ]
         return [dict(f) for f in filas]
 
     def _comprobar_escritura(self):

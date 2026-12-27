@@ -91,6 +91,8 @@ def test_busqueda_estado_orden_y_pagina(real, peticiones):
     (consulta,) = [p for p in peticiones if "or" in p.url.params]
     parametros = consulta.url.params
     assert parametros["or"].startswith('(nombre.ilike."%a,\\"b)%",email.ilike.')
+    assert 'nombres_mascotas.ilike."%a,\\"b)%"' in parametros["or"]
+    assert parametros["select"] == "*,mascotas(nombre)"
     assert parametros["estado"] == "eq.activo"
     assert parametros.get_list("order") == ["creado_en.desc,nombre.asc"]
     assert (parametros["offset"], parametros["limit"]) == ("20", "21")
