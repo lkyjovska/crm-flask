@@ -1,3 +1,5 @@
+{% macro etiqueta(estado) %}<span class="etiqueta etiqueta-{{ estado }}">{{ estado }}</span>{% endmacro %}
+
 {% macro campo(f) %}
 <label for="{{ f.id }}">{{ f.label.text }}</label>
 {% if f.errors %}

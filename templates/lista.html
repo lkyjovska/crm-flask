@@ -1,10 +1,19 @@
 {% extends "base.html" %}
+{% from "_campos.html" import etiqueta %}
 {% block titulo %}Clientes{% endblock %}
 {% block contenido %}
 <h1>Clientes</h1>
+<dl class="panel" aria-label="Resumen">
+  {% for nombre, total in resumen.items() %}
+  <div class="cifra cifra-{{ nombre | lower }}">
+    <dt>{{ nombre }}</dt>
+    <dd>{{ total }}</dd>
+  </div>
+  {% endfor %}
+</dl>
 <p><a href="{{ url_for('clientes.alta') }}" role="button">Nuevo cliente</a></p>
 
-<form method="get" role="search">
+<form method="get" role="search" class="buscador">
   <input type="search" name="q" value="{{ q }}" maxlength="100"
          placeholder="Nombre, correo, teléfono o empresa" aria-label="Buscar">
   <select name="estado" aria-label="Estado">
@@ -18,21 +27,21 @@
 
 {% if clientes %}
 <div class="overflow-auto">
-  <table>
+  <table class="tabla-clientes">
     <thead>
       <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Estado</th><th>Acciones</th></tr>
     </thead>
     <tbody>
       {% for c in clientes %}
       <tr>
-        <td><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></td>
-        <td>{{ c.email or "—" }}</td>
-        <td>{{ c.telefono or "—" }}</td>
-        <td>{{ c.empresa or "—" }}</td>
-        <td>{{ c.estado }}</td>
-        <td>
+        <td data-etiqueta="Nombre"><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></td>
+        <td data-etiqueta="Correo">{{ c.email or "—" }}</td>
+        <td data-etiqueta="Teléfono">{{ c.telefono or "—" }}</td>
+        <td data-etiqueta="Empresa">{{ c.empresa or "—" }}</td>
+        <td data-etiqueta="Estado">{{ etiqueta(c.estado) }}</td>
+        <td data-etiqueta="Acciones" class="celda-acciones">
           <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>
-          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}">Baja</a>
+          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}" class="peligro"><span aria-hidden="true">⚠</span> Baja</a>
         </td>
       </tr>
       {% endfor %}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Huellas: una huella dentro de un corazón</title>
+  <path fill="#c2185b" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"
+        d="M32 60C13 47 2.5 35.5 2.5 21.5C2.5 11.5 9.7 4.5 18.5 4.5c5.8 0 10.8 3 13.5 8c2.700-5 7.700-8 13.500-8c8.800 0 16 7 16 17C61.5 35.5 51 47 32 60Z"/>
+  <g fill="#ffffff">
+    <ellipse cx="17.5" cy="28" rx="4" ry="5.2" transform="rotate(-28 17.5 28)"/>
+    <ellipse cx="26" cy="20" rx="4.2" ry="5.6" transform="rotate(-9 26 20)"/>
+    <ellipse cx="38" cy="20" rx="4.2" ry="5.6" transform="rotate(9 38 20)"/>
+    <ellipse cx="46.5" cy="28" rx="4" ry="5.2" transform="rotate(28 46.5 28)"/>
+  </g>
+  <path fill="#a8f0d4"
+        d="M32 29.5c6.5 0 12.500 7.500 12.500 12.800c0 4-3.800 5-6.800 4.100c-2.200-.7-3.700-1.100-5.700-1.100s-3.500.4-5.700 1.100c-3 .9-6.800-.1-6.800-4.100c0-5.300 6-12.800 12.500-12.800Z"/>
+</svg>

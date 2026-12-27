@@ -1,7 +1,18 @@
 """Punto de entrada: Vercel y `flask run` usan la variable `app`."""
 
+from pathlib import Path
+
 import httpx
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Flask,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
 from flask_wtf import CSRFProtect
 from flask_wtf.csrf import CSRFError
 from postgrest.exceptions import APIError
@@ -11,6 +22,24 @@ from crm import auth, clientes
 from crm.config import cargar_config
 
 csrf = CSRFProtect()
+
+# Todo se carga desde el propio sitio y no hay JavaScript. `data:` es para los
+# iconos que Pico.css lleva incrustados.
+CSP = "; ".join(
+    (
+        "default-src 'none'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "form-action 'self'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+    )
+)
+CABECERAS_DE_SEGURIDAD = {
+    "Content-Security-Policy": CSP,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+}
 
 # Códigos de PostgREST para un token caducado o no válido.
 ERRORES_DE_SESION = ("PGRST301", "PGRST303")
@@ -23,7 +52,8 @@ MENSAJES = {
 
 
 def create_app(config=None):
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=None)
+    registrar_estaticos(app)
     app.config.from_mapping(cargar_config() if config is None else config)
     csrf.init_app(app)
     app.register_blueprint(auth.bp)
@@ -35,12 +65,27 @@ def create_app(config=None):
         return {"estado": "ok"}
 
     @app.after_request
-    def no_guardar_en_cache(respuesta):
-        if request.endpoint not in ("salud", "static"):
+    def anadir_cabeceras(respuesta):
+        respuesta.headers.update(CABECERAS_DE_SEGURIDAD)
+        archivo = request.endpoint == "estaticos" and respuesta.status_code < 400
+        if request.endpoint != "salud" and not archivo:
             respuesta.headers["Cache-Control"] = "no-store"
         return respuesta
 
     return app
+
+
+def registrar_estaticos(app):
+    """Vercel sirve `public/` desde su CDN en la raíz, sin pasar por Flask.
+
+    Esta ruta hace lo mismo en local. En Vercel, las cabeceras de estos
+    archivos se definen en vercel.json.
+    """
+    publico = Path(app.root_path) / "public"
+
+    @app.get("/<any(css, img):carpeta>/<path:archivo>")
+    def estaticos(carpeta, archivo):
+        return send_from_directory(publico / carpeta, archivo)
 
 
 def pagina_de_error(codigo, mensaje):

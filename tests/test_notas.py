@@ -28,6 +28,25 @@ def test_ficha_sin_notas(logueado, cliente):
     assert "Proyecto educativo · Clínica ficticia" in pagina.text
 
 
+@pytest.mark.parametrize("estado", ["lead", "activo", "inactivo"])
+def test_etiqueta_de_estado(logueado, supabase, estado):
+    cliente = supabase.crear_fila_cliente(estado=estado)
+    etiqueta = f'<span class="etiqueta etiqueta-{estado}">{estado}</span>'
+
+    assert etiqueta in logueado.get("/").text
+    assert etiqueta in logueado.get(ruta(cliente)).text
+
+
+def test_las_notas_forman_una_linea_de_tiempo(logueado, cliente):
+    logueado.post(ruta(cliente), data={"texto": "Una"})
+    logueado.post(ruta(cliente), data={"texto": "Dos"})
+
+    pagina = logueado.get(ruta(cliente)).text
+
+    assert pagina.count('<ol class="linea-tiempo">') == 1
+    assert pagina.count("<time datetime=") == 2
+
+
 def test_la_lista_enlaza_con_la_ficha(logueado, cliente):
     assert f'href="{ruta(cliente)}"' in logueado.get("/").text
 

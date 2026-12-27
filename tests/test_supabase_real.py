@@ -88,7 +88,7 @@ def test_busqueda_estado_orden_y_pagina(real, peticiones):
 
     real.get("/", query_string={"q": 'a,"b)', "estado": "activo", "pagina": "2"})
 
-    (consulta,) = peticiones
+    (consulta,) = [p for p in peticiones if "or" in p.url.params]
     parametros = consulta.url.params
     assert parametros["or"].startswith('(nombre.ilike."%a,\\"b)%",email.ilike.')
     assert parametros["estado"] == "eq.activo"
@@ -116,6 +116,20 @@ def test_correo_repetido_con_la_respuesta_de_postgrest(app, real, monkeypatch):
 
     assert respuesta.status_code == 200
     assert "Ya existe un cliente con ese correo." in respuesta.text
+
+
+def test_el_panel_lee_el_total_de_postgrest(real, monkeypatch):
+    entrar(real)
+    enviar = httpx.MockTransport.handle_request
+
+    def con_total(transporte, peticion):
+        if "count=exact" in peticion.headers.get("prefer", ""):
+            return httpx.Response(206, json=[], headers={"content-range": "0-0/37"})
+        return enviar(transporte, peticion)
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_request", con_total)
+
+    assert real.get("/").text.count("<dd>37</dd>") == 4
 
 
 def test_renovacion_y_logout(real, peticiones):
