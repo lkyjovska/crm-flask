@@ -4,6 +4,8 @@ from flask_wtf import FlaskForm
 from wtforms import PasswordField, StringField, SubmitField
 from wtforms.validators import DataRequired, Email, Length
 
+ESTADOS = ("lead", "activo", "inactivo")
+
 
 def limpiar(valor):
     """Quita espacios sobrantes y caracteres nulos, que Postgres no admite."""

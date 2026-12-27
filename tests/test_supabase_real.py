@@ -82,6 +82,20 @@ def test_login_envia_la_clave_y_el_token_del_usuario(real, peticiones):
     assert personal.headers["authorization"] == "Bearer jwt-1"
 
 
+def test_busqueda_estado_orden_y_pagina(real, peticiones):
+    entrar(real)
+    peticiones.clear()
+
+    real.get("/", query_string={"q": 'a,"b)', "estado": "activo", "pagina": "2"})
+
+    (consulta,) = peticiones
+    parametros = consulta.url.params
+    assert parametros["or"].startswith('(nombre.ilike."%a,\\"b)%",email.ilike.')
+    assert parametros["estado"] == "eq.activo"
+    assert parametros.get_list("order") == ["creado_en.desc,nombre.asc"]
+    assert (parametros["offset"], parametros["limit"]) == ("20", "21")
+
+
 def test_renovacion_y_logout(real, peticiones):
     entrar(real)
     with real.session_transaction() as sesion:

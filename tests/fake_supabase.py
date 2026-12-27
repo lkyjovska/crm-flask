@@ -4,6 +4,7 @@ Imita lo que la app usa de Auth y PostgREST, incluidos sus errores. NO prueba
 las políticas RLS reales: para eso está supabase/pruebas_rls.sql.
 """
 
+import re
 import time
 import uuid
 from types import SimpleNamespace
@@ -16,6 +17,22 @@ CLAVE = "contrasena-de-prueba"
 
 def error_api(codigo):
     return APIError({"code": codigo, "message": "simulado", "details": "", "hint": ""})
+
+
+CONDICION = re.compile(r'(\w+)\.ilike\."((?:\\.|[^"\\])*)"(,|$)')
+
+
+def patron_like(patron):
+    """Traduce un patrón ILIKE de PostgREST a una expresión regular."""
+    partes = []
+    for escapado, simple in re.findall(r"\\(.)|(.)", patron, re.DOTALL):
+        if simple in ("%", "*"):
+            partes.append(".*")
+        elif simple == "_":
+            partes.append(".")
+        else:
+            partes.append(re.escape(escapado or simple))
+    return re.compile("".join(partes), re.IGNORECASE | re.DOTALL)
 
 
 class FakeSupabase:
@@ -37,6 +54,21 @@ class FakeSupabase:
         self.usuarios[email] = user_id
         if personal:
             self.tablas["personal"].append({"user_id": user_id, "nombre": "Prueba"})
+
+    def crear_fila_cliente(self, **campos):
+        numero = len(self.tablas["clientes"])
+        fila = {
+            "id": str(uuid.uuid4()),
+            "nombre": f"Cliente {numero:03d}",
+            "email": None,
+            "telefono": None,
+            "empresa": None,
+            "estado": "lead",
+            "creado_en": "2026-01-01T10:00:00+00:00",
+            **campos,
+        }
+        self.tablas["clientes"].append(fila)
+        return fila
 
     def factory(self, url, key, options=None):
         cliente = FakeClient(self)
@@ -107,6 +139,7 @@ class FakeQuery:
         self.token = token
         self.tabla = tabla
         self.filtros = []
+        self.orden = []
         self.tramo = None
 
     def select(self, columnas="*"):
@@ -116,9 +149,33 @@ class FakeQuery:
         self.filtros.append(lambda fila: str(fila.get(columna)) == str(valor))
         return self
 
-    def limit(self, maximo):
-        self.tramo = (0, maximo - 1)
+    def or_(self, filtro):
+        condiciones, posicion = [], 0
+        while posicion < len(filtro):
+            trozo = CONDICION.match(filtro, posicion)
+            if not trozo:
+                raise error_api("PGRST100")  # filtro mal formado
+            valor = re.sub(r"\\(.)", r"\1", trozo[2])
+            condiciones.append((trozo[1], patron_like(valor)))
+            posicion = trozo.end()
+        self.filtros.append(
+            lambda fila: any(
+                fila.get(columna) is not None and patron.fullmatch(fila[columna])
+                for columna, patron in condiciones
+            )
+        )
         return self
+
+    def order(self, columna, desc=False):
+        self.orden.append((columna, desc))
+        return self
+
+    def range(self, inicio, fin):
+        self.tramo = (inicio, fin)
+        return self
+
+    def limit(self, maximo):
+        return self.range(0, maximo - 1)
 
     def execute(self):
         if self.servidor.fallo:
@@ -139,6 +196,8 @@ class FakeQuery:
         elif not es_personal:
             filas = []
         filas = [f for f in filas if all(filtro(f) for filtro in self.filtros)]
+        for columna, desc in reversed(self.orden):
+            filas = sorted(filas, key=lambda f: f[columna], reverse=desc)
         if self.tramo:
             filas = filas[self.tramo[0] : self.tramo[1] + 1]
         return [dict(f) for f in filas]
