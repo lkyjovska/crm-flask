@@ -25,7 +25,7 @@
     <tbody>
       {% for c in clientes %}
       <tr>
-        <td>{{ c.nombre }}</td>
+        <td><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></td>
         <td>{{ c.email or "—" }}</td>
         <td>{{ c.telefono or "—" }}</td>
         <td>{{ c.empresa or "—" }}</td>

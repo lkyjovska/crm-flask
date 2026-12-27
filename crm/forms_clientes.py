@@ -1,7 +1,7 @@
 """Formularios de clientes, con validación en el servidor y protección CSRF."""
 
 from flask_wtf import FlaskForm
-from wtforms import SelectField, StringField, SubmitField
+from wtforms import SelectField, StringField, SubmitField, TextAreaField
 from wtforms.fields import SelectChoice
 from wtforms.validators import DataRequired, Email, Length, Optional
 
@@ -11,6 +11,23 @@ from crm.forms import ESTADOS, limpiar
 def limpiar_email(valor):
     """En minúsculas, para que `Ana@` y `ana@` sean el mismo correo."""
     return limpiar(valor).lower()
+
+
+def limpiar_texto(valor):
+    """Los saltos del navegador son `\\r\\n`; se guardan y cuentan como `\\n`."""
+    return limpiar(valor).replace("\r\n", "\n")
+
+
+class NotaForm(FlaskForm):
+    texto = TextAreaField(
+        "Nueva nota",
+        filters=[limpiar_texto],
+        validators=[
+            DataRequired("Escribe el texto de la nota."),
+            Length(max=2000, message="Máximo 2000 caracteres."),
+        ],
+    )
+    enviar = SubmitField("Añadir nota")
 
 
 class ClienteForm(FlaskForm):

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_campos.html" import campo %}
+{% block titulo %}{{ cliente.nombre }}{% endblock %}
+{% block contenido %}
+<h1>{{ cliente.nombre }}</h1>
+<dl>
+  <dt>Correo</dt><dd>{{ cliente.email or "—" }}</dd>
+  <dt>Teléfono</dt><dd>{{ cliente.telefono or "—" }}</dd>
+  <dt>Empresa</dt><dd>{{ cliente.empresa or "—" }}</dd>
+  <dt>Estado</dt><dd>{{ cliente.estado }}</dd>
+  <dt>Alta</dt><dd>{{ cliente.creado_en | fecha }}</dd>
+</dl>
+<p>
+  <a href="{{ url_for('clientes.edicion', cliente_id=cliente.id) }}">Editar</a>
+  <a href="{{ url_for('clientes.baja', cliente_id=cliente.id) }}">Baja</a>
+</p>
+
+<h2>Notas</h2>
+<form method="post" novalidate>
+  {{ form.csrf_token }}
+  {{ campo(form.texto) }}
+  {{ form.enviar() }}
+</form>
+
+{% for nota in notas %}
+<article>
+  <header><small>{{ nota.creado_en | fecha }}</small></header>
+  <p style="white-space: pre-line">{{ nota.texto }}</p>
+</article>
+{% else %}
+<p>Este cliente no tiene notas.</p>
+{% endfor %}
+{% endblock %}

@@ -66,9 +66,9 @@ def test_paginacion(logueado, supabase):
     primera = logueado.get("/")
     segunda = logueado.get("/?pagina=2")
 
-    assert primera.text.count("<td>Cliente") == 20
+    assert primera.text.count(">Cliente 0") == 20
     assert "Siguiente" in primera.text
-    assert segunda.text.count("<td>Cliente") == 1
+    assert segunda.text.count(">Cliente 0") == 1
     assert "Anterior" in segunda.text
     assert "Siguiente" not in segunda.text
 

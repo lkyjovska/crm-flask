@@ -28,6 +28,7 @@ COLUMNAS_ESCRIBIBLES = {
     ("clientes", "insert"): CAMPOS_CLIENTE,
     ("clientes", "update"): CAMPOS_CLIENTE,
     ("clientes", "delete"): set(),
+    ("notas", "insert"): {"cliente_id", "texto"},
 }
 
 
@@ -250,6 +251,18 @@ class FakeQuery:
                 raise error_api("23505")
 
     def _insertar(self):
+        if self.tabla == "notas":
+            clientes = self.servidor.tablas["clientes"]
+            if all(c["id"] != self.cambios["cliente_id"] for c in clientes):
+                raise error_api("23503")
+            notas = self.servidor.tablas["notas"]
+            nota = {
+                "id": len(notas) + 1,
+                "creado_en": "2026-02-03T10:00:00+00:00",
+                **self.cambios,
+            }
+            notas.append(nota)
+            return nota
         self._comprobar_correo()
         return self.servidor.crear_fila_cliente(**self.cambios)
 

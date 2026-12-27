@@ -1,4 +1,6 @@
-"""Pantallas de clientes."""
+"""Pantallas de clientes y sus notas."""
+
+from datetime import datetime
 
 from flask import (
     Blueprint,
@@ -14,7 +16,7 @@ from postgrest.exceptions import APIError
 from crm.auth import login_required
 from crm.db import db
 from crm.forms import ESTADOS, limpiar
-from crm.forms_clientes import ClienteForm
+from crm.forms_clientes import ClienteForm, NotaForm
 
 bp = Blueprint("clientes", __name__)
 
@@ -93,6 +95,36 @@ def guardar(form, consulta):
             raise
         form.email.errors.append(CORREO_REPETIDO)
         return None
+
+
+@bp.app_template_filter("fecha")
+def fecha(valor):
+    """De la marca ISO de Supabase a dd/mm/aaaa (en UTC)."""
+    return datetime.fromisoformat(valor).strftime("%d/%m/%Y")
+
+
+@bp.route("/clientes/<uuid:cliente_id>", methods=["GET", "POST"])
+@login_required
+def ficha(cliente_id):
+    cliente = obtener_cliente(cliente_id)
+    form = NotaForm()
+    if form.validate_on_submit():
+        nota = {"cliente_id": str(cliente_id), "texto": form.texto.data}
+        try:
+            db().table("notas").insert(nota).execute()
+        except APIError as error:
+            if error.code != "23503":  # el cliente se acaba de dar de baja
+                raise
+            abort(404)
+        flash("Nota añadida.")
+        return redirect(url_for("clientes.ficha", cliente_id=cliente_id))
+
+    notas = (
+        db().table("notas").select("*").eq("cliente_id", str(cliente_id))
+        .order("creado_en", desc=True).order("id", desc=True)
+        .execute().data
+    )
+    return render_template("detalle.html", cliente=cliente, notas=notas, form=form)
 
 
 @bp.route("/clientes/nuevo", methods=["GET", "POST"])
