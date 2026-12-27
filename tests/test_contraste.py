@@ -39,6 +39,8 @@ def contraste(a, b):
         ("texto-suave", "blanco"),
         ("frambuesa", "fondo"),
         ("frambuesa", "blanco"),
+        ("peligro", "blanco"),
+        ("blanco", "peligro"),
     ],
 )
 def test_contraste_aa(texto, fondo):

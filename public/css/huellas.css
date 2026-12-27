@@ -14,6 +14,7 @@
   --texto: #47102c;
   --texto-suave: #6e3552;
   --blanco: #ffffff;
+  --peligro: #7a0c0c;
 }
 
 /* ---------- Tema de Pico ---------- */
@@ -204,6 +205,39 @@ button,
   background: var(--blanco);
   color: var(--texto);
   border: 2px solid var(--menta);
+}
+
+/* ---------- Baja: distinto por color, forma, borde e icono ---------- */
+a.peligro,
+button.peligro {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border: 3px double var(--peligro);
+  border-radius: 0.2rem;
+  background: var(--blanco);
+  color: var(--peligro);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.peligro:hover,
+button.peligro:hover,
+button.peligro.solido {
+  border-color: var(--peligro);
+  background: var(--peligro);
+  color: var(--blanco);
+}
+
+button.peligro.solido:hover {
+  outline: 3px solid var(--peligro);
+  outline-offset: 2px;
+}
+
+.confirmacion {
+  border: 3px solid var(--peligro);
 }
 
 /* ---------- Tablas ---------- */

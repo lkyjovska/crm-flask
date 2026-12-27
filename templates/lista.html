@@ -41,7 +41,7 @@
         <td data-etiqueta="Estado">{{ etiqueta(c.estado) }}</td>
         <td data-etiqueta="Acciones">
           <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>
-          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}">Baja</a>
+          <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}" class="peligro"><span aria-hidden="true">⚠</span> Baja</a>
         </td>
       </tr>
       {% endfor %}

@@ -17,7 +17,7 @@
   </dl>
   <footer class="acciones">
     <a href="{{ url_for('clientes.edicion', cliente_id=cliente.id) }}" role="button">Editar</a>
-    <a href="{{ url_for('clientes.baja', cliente_id=cliente.id) }}">Baja</a>
+    <a href="{{ url_for('clientes.baja', cliente_id=cliente.id) }}" class="peligro"><span aria-hidden="true">⚠</span> Dar de baja</a>
   </footer>
 </article>
 

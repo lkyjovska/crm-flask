@@ -220,6 +220,16 @@ def test_baja_pide_confirmacion(logueado, supabase):
     assert guardados(supabase) == [cliente]
 
 
+def test_la_baja_se_distingue_de_los_demas_botones(logueado, supabase):
+    cliente = supabase.crear_fila_cliente()
+    ficha = f"/clientes/{cliente['id']}"
+
+    for ruta in ("/", ficha):
+        assert f'href="{ficha}/baja" class="peligro"' in logueado.get(ruta).text
+    confirmacion = logueado.get(f"{ficha}/baja").text
+    assert confirmacion.count('class="peligro solido"') == 1
+
+
 def test_baja(logueado, supabase):
     cliente = supabase.crear_fila_cliente()
 
