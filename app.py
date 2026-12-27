@@ -97,6 +97,13 @@ def registrar_errores(app):
 
     @app.errorhandler(CSRFError)
     def error_csrf(error):
+        # El envío se rechaza igual. En el login suele ser un doble toque: el
+        # primero entra y el segundo llega con el token anterior.
+        if request.endpoint == "auth.login":
+            if "access_token" in session:
+                return redirect(url_for("clientes.lista"))
+            flash("El formulario había caducado. Vuelve a intentarlo.")
+            return redirect(url_for("auth.login"))
         return pagina_de_error(
             400, "El formulario ha caducado. Recarga la página y vuelve a enviarlo."
         )

@@ -179,7 +179,7 @@ def test_post_sin_csrf_rechazado(app, client):
 
     respuesta = entrar(client)
 
-    assert respuesta.status_code == 400
+    assert respuesta.location == "/login"  # rechazado, con aviso
     assert "access_token" not in sesion_de(client)
 
 
