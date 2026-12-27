@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,17 +8,17 @@
   <link rel="stylesheet" href="{{ url_for('estaticos', carpeta='css', archivo='huellas.css') }}">
 </head>
 <body>
-  <header class="container">
-    <nav>
+  <header class="barra">
+    <nav class="container">
       <ul><li><strong>Clínica Veterinaria Huellas</strong></li></ul>
       {% if session.access_token %}
       <ul>
         <li><a href="{{ url_for('clientes.lista') }}">Clientes</a></li>
-        <li><small>{{ session.email }}</small></li>
+        <li class="correo"><small>{{ session.email }}</small></li>
         <li>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="secondary outline">Salir</button>
+            <button type="submit">Salir</button>
           </form>
         </li>
       </ul>

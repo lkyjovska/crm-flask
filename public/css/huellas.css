@@ -1,5 +1,169 @@
 /* Estilos de Huellas. Se cargan después de Pico.css. */
 
+/* Paleta frambuesa y menta. tests/test_contraste.py comprueba el contraste. */
+:root {
+  --frambuesa: #c2185b;
+  --frambuesa-oscura: #97104a;
+  --menta: #a8f0d4;
+  --menta-texto: #0b3d2c;
+  --fondo: #eafbf4;
+  --amarillo: #ffe08a;
+  --amarillo-texto: #453000;
+  --rosa: #ffb8cf;
+  --rosa-texto: #5a0f30;
+  --texto: #47102c;
+  --texto-suave: #6e3552;
+  --blanco: #ffffff;
+}
+
+/* ---------- Tema de Pico ---------- */
+:root[data-theme="light"] {
+  --pico-background-color: var(--fondo);
+  --pico-color: var(--texto);
+  --pico-h1-color: var(--texto);
+  --pico-h2-color: var(--texto);
+  --pico-muted-color: var(--texto-suave);
+  --pico-muted-border-color: var(--menta);
+
+  --pico-primary: var(--frambuesa);
+  --pico-primary-hover: var(--frambuesa-oscura);
+  --pico-primary-underline: var(--frambuesa);
+  --pico-primary-hover-underline: var(--frambuesa-oscura);
+  --pico-primary-background: var(--frambuesa);
+  --pico-primary-border: var(--frambuesa);
+  --pico-primary-hover-background: var(--frambuesa-oscura);
+  --pico-primary-hover-border: var(--frambuesa-oscura);
+  --pico-primary-inverse: var(--blanco);
+  --pico-primary-focus: rgba(194, 24, 91, 0.35);
+
+  --pico-card-background-color: var(--blanco);
+  --pico-card-sectioning-background-color: var(--blanco);
+  --pico-card-border-color: var(--menta);
+  --pico-card-box-shadow: 0 0.4rem 1.2rem rgba(11, 61, 44, 0.1);
+
+  --pico-form-element-background-color: var(--blanco);
+  --pico-form-element-active-background-color: var(--blanco);
+  --pico-form-element-color: var(--texto);
+  --pico-form-element-border-color: #8a5a72;
+  --pico-form-element-placeholder-color: var(--texto-suave);
+  --pico-form-element-active-border-color: var(--frambuesa);
+  --pico-form-element-focus-color: var(--frambuesa);
+
+  --pico-table-border-color: var(--menta);
+  --pico-border-radius: 0.8rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--frambuesa);
+  outline-offset: 2px;
+}
+
+/* ---------- Barra superior ---------- */
+.barra {
+  background: var(--frambuesa);
+  color: var(--blanco);
+  border-bottom: 0.35rem solid var(--menta);
+  margin-bottom: 1.5rem;
+}
+
+.barra nav {
+  flex-wrap: wrap;
+}
+
+.barra a,
+.barra a:hover,
+.barra strong,
+.barra small {
+  --pico-color: var(--blanco);
+  color: var(--blanco);
+}
+
+.barra button {
+  --pico-background-color: transparent;
+  --pico-border-color: var(--blanco);
+  --pico-color: var(--blanco);
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+}
+
+.barra button:hover {
+  --pico-background-color: var(--frambuesa-oscura);
+}
+
+.barra :focus-visible {
+  outline-color: var(--blanco);
+}
+
+/* ---------- Botones ---------- */
+button,
+[type="submit"],
+[role="button"] {
+  border-radius: 2rem;
+  font-weight: 700;
+}
+
+/* ---------- Tablas ---------- */
+table {
+  background: var(--blanco);
+  border-radius: 0.8rem;
+}
+
+thead th {
+  --pico-background-color: var(--menta);
+  --pico-color: var(--menta-texto);
+  font-weight: 700;
+}
+
 .texto-nota {
   white-space: pre-line;
+}
+
+footer {
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+/* ---------- Móvil: cada fila de la tabla pasa a ser una tarjeta ---------- */
+@media (max-width: 40rem) {
+  .barra .correo {
+    display: none;
+  }
+
+  .tabla-clientes,
+  .tabla-clientes tbody,
+  .tabla-clientes tr,
+  .tabla-clientes td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-clientes {
+    background: transparent;
+  }
+
+  .tabla-clientes thead {
+    display: none;
+  }
+
+  .tabla-clientes tr {
+    background: var(--blanco);
+    border: 2px solid var(--menta);
+    border-radius: 0.8rem;
+    margin-bottom: 0.8rem;
+    overflow: hidden;
+  }
+
+  .tabla-clientes td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .tabla-clientes td::before {
+    content: attr(data-etiqueta);
+    font-weight: 700;
+    text-align: left;
+  }
 }

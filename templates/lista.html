@@ -18,19 +18,19 @@
 
 {% if clientes %}
 <div class="overflow-auto">
-  <table>
+  <table class="tabla-clientes">
     <thead>
       <tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Empresa</th><th>Estado</th><th>Acciones</th></tr>
     </thead>
     <tbody>
       {% for c in clientes %}
       <tr>
-        <td><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></td>
-        <td>{{ c.email or "—" }}</td>
-        <td>{{ c.telefono or "—" }}</td>
-        <td>{{ c.empresa or "—" }}</td>
-        <td>{{ c.estado }}</td>
-        <td>
+        <td data-etiqueta="Nombre"><a href="{{ url_for('clientes.ficha', cliente_id=c.id) }}">{{ c.nombre }}</a></td>
+        <td data-etiqueta="Correo">{{ c.email or "—" }}</td>
+        <td data-etiqueta="Teléfono">{{ c.telefono or "—" }}</td>
+        <td data-etiqueta="Empresa">{{ c.empresa or "—" }}</td>
+        <td data-etiqueta="Estado">{{ c.estado }}</td>
+        <td data-etiqueta="Acciones">
           <a href="{{ url_for('clientes.edicion', cliente_id=c.id) }}">Editar</a>
           <a href="{{ url_for('clientes.baja', cliente_id=c.id) }}">Baja</a>
         </td>
