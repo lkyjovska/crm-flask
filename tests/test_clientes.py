@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 
@@ -21,6 +23,25 @@ def nombres(respuesta):
 
 def test_listado(logueado, datos):
     assert len(nombres(logueado.get("/"))) == 3
+
+
+def cifras(respuesta):
+    return dict(re.findall(r"<dt>(\w+)</dt>\s*<dd>(\d+)</dd>", respuesta.text))
+
+
+def test_panel_de_cifras(logueado, supabase, datos):
+    cliente = supabase.tablas["clientes"][0]
+    logueado.post(f"/clientes/{cliente['id']}", data={"texto": "Una"})
+    logueado.post(f"/clientes/{cliente['id']}", data={"texto": "Dos"})
+    esperado = {"Clientes": "3", "Activos": "1", "Leads": "2", "Notas": "2"}
+
+    assert cifras(logueado.get("/")) == esperado
+    # La búsqueda filtra la lista, no el resumen.
+    assert cifras(logueado.get("/?q=olivos&estado=activo")) == esperado
+
+
+def test_panel_sin_datos(logueado):
+    assert set(cifras(logueado.get("/")).values()) == {"0"}
 
 
 def test_listado_vacio(logueado):

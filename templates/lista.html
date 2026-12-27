@@ -2,6 +2,14 @@
 {% block titulo %}Clientes{% endblock %}
 {% block contenido %}
 <h1>Clientes</h1>
+<dl class="panel" aria-label="Resumen">
+  {% for nombre, total in resumen.items() %}
+  <div class="cifra cifra-{{ nombre | lower }}">
+    <dt>{{ nombre }}</dt>
+    <dd>{{ total }}</dd>
+  </div>
+  {% endfor %}
+</dl>
 <p><a href="{{ url_for('clientes.alta') }}" role="button">Nuevo cliente</a></p>
 
 <form method="get" role="search">

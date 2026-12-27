@@ -156,6 +156,56 @@ button,
   font-weight: 700;
 }
 
+/* ---------- Panel de cifras ---------- */
+.panel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+}
+
+.cifra {
+  padding: 0.8rem;
+  border-radius: 0.8rem;
+  text-align: center;
+}
+
+.cifra dt {
+  font-weight: 700;
+}
+
+.cifra dd {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cifra dt,
+.cifra dd {
+  color: inherit;
+}
+
+.cifra-clientes {
+  background: var(--frambuesa);
+  color: var(--blanco);
+}
+
+.cifra-activos {
+  background: var(--menta);
+  color: var(--menta-texto);
+}
+
+.cifra-leads {
+  background: var(--amarillo);
+  color: var(--amarillo-texto);
+}
+
+.cifra-notas {
+  background: var(--blanco);
+  color: var(--texto);
+  border: 2px solid var(--menta);
+}
+
 /* ---------- Tablas ---------- */
 table {
   background: var(--blanco);
@@ -181,6 +231,10 @@ footer {
 @media (max-width: 40rem) {
   .barra .correo {
     display: none;
+  }
+
+  .panel {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .tabla-clientes,

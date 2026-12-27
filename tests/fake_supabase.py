@@ -153,8 +153,11 @@ class FakeQuery:
         self.tramo = None
         self.operacion = "select"
         self.cambios = None
+        self.contar = False
+        self.total = None
 
-    def select(self, columnas="*"):
+    def select(self, columnas="*", count=None):
+        self.contar = count == "exact"
         return self
 
     def insert(self, datos):
@@ -209,7 +212,8 @@ class FakeQuery:
         user_id = self.servidor.tokens.get(self.token)
         if user_id is None:
             raise error_api("PGRST303")
-        return SimpleNamespace(data=self._resultado(user_id))
+        datos = self._resultado(user_id)
+        return SimpleNamespace(data=datos, count=self.total)
 
     def _resultado(self, user_id):
         personal = self.servidor.tablas["personal"]
@@ -228,6 +232,8 @@ class FakeQuery:
         filas = [f for f in filas if all(filtro(f) for filtro in self.filtros)]
         for columna, desc in reversed(self.orden):
             filas = sorted(filas, key=lambda f: f[columna], reverse=desc)
+        if self.contar:
+            self.total = len(filas)  # antes de recortar, como PostgREST
         if self.tramo:
             filas = filas[self.tramo[0] : self.tramo[1] + 1]
         if self.operacion == "update":

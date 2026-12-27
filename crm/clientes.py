@@ -37,6 +37,23 @@ def filtro_de_busqueda(texto):
     return ",".join(f'{campo}.ilike."%{valor}%"' for campo in CAMPOS_BUSQUEDA)
 
 
+def contar(tabla, **iguales):
+    """Total de filas, calculado por la base de datos sin traerlas todas."""
+    consulta = db().table(tabla).select("id", count="exact")
+    for columna, valor in iguales.items():
+        consulta = consulta.eq(columna, valor)
+    return consulta.limit(1).execute().count or 0
+
+
+def resumen():
+    return {
+        "Clientes": contar("clientes"),
+        "Activos": contar("clientes", estado="activo"),
+        "Leads": contar("clientes", estado="lead"),
+        "Notas": contar("notas"),
+    }
+
+
 @bp.get("/")
 @login_required
 def lista():
@@ -70,6 +87,7 @@ def lista():
         q=texto,
         estado=estado,
         estados=ESTADOS,
+        resumen=resumen(),
     )
 
 
