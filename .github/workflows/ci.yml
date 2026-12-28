@@ -71,3 +71,46 @@ jobs:
           echo "${GITLEAKS_SHA256}  ${fichero}" | sha256sum --check
           tar -xzf "${fichero}" -C "${RUNNER_TEMP}" gitleaks
       - run: '"${RUNNER_TEMP}/gitleaks" git --redact --verbose .'
+
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TRIVY_VERSION: "0.77.0"
+      # Del fichero trivy_0.77.0_checksums.txt de la release oficial.
+      TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Crear un .env con claves inventadas
+        run: |
+          printf '%s\n' \
+            'SUPABASE_URL=https://ejemplo.supabase.co' \
+            'SUPABASE_KEY=sb_publishable_prueba' \
+            'FLASK_SECRET_KEY=clave-de-prueba' > .env
+      - name: Construir y arrancar
+        run: docker compose up --build --detach --wait --wait-timeout 120
+      - name: Comprobar /salud
+        run: curl --fail --silent --show-error http://127.0.0.1:8010/salud | jq -e '.estado == "ok"'
+      - name: Comprobar que no se ejecuta como root
+        run: |
+          uid="$(docker compose exec -T crm id -u)"
+          echo "uid: ${uid}"
+          test "${uid}" -ne 0
+      - name: Ver los registros si algo falla
+        if: failure()
+        run: docker compose logs
+      - name: Instalar trivy
+        run: |
+          fichero="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${fichero}"
+          echo "${TRIVY_SHA256}  ${fichero}" | sha256sum --check
+          tar -xzf "${fichero}" -C "${RUNNER_TEMP}" trivy
+      - name: Analizar la imagen
+        run: >-
+          "${RUNNER_TEMP}/trivy" image
+          --severity HIGH,CRITICAL
+          --ignore-unfixed
+          --exit-code 1
+          crm-huellas:local
