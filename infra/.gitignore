@@ -1,0 +1,7 @@
+# Se ignora todo y se permite solo el código. Así no se cuelan el estado
+# (*.tfstate) ni los planes, se llamen como se llamen.
+*
+!.gitignore
+!*.tf
+!.terraform.lock.hcl
+!README.md

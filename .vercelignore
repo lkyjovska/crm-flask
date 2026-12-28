@@ -10,3 +10,4 @@ Dockerfile
 .dockerignore
 compose.yaml
 requirements-docker.txt
+/infra/

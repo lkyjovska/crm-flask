@@ -1,1 +1,34 @@
-{"permissions":{"deny":["Read(./.env)","Edit(./.env)"]}}
+{
+  "permissions": {
+    "allow": [
+      "Bash(terraform fmt:*)",
+      "Bash(terraform validate:*)",
+      "Bash(terraform plan:*)",
+      "Bash(terraform -chdir=infra fmt:*)",
+      "Bash(terraform -chdir=infra validate:*)",
+      "Bash(terraform -chdir=infra plan:*)",
+      "PowerShell(terraform fmt:*)",
+      "PowerShell(terraform validate:*)",
+      "PowerShell(terraform plan:*)",
+      "PowerShell(terraform -chdir=infra fmt:*)",
+      "PowerShell(terraform -chdir=infra validate:*)",
+      "PowerShell(terraform -chdir=infra plan:*)"
+    ],
+    "ask": [
+      "Bash(terraform apply*)",
+      "Bash(terraform * apply*)",
+      "PowerShell(terraform apply*)",
+      "PowerShell(terraform * apply*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Bash(terraform destroy*)",
+      "Bash(terraform * destroy*)",
+      "Bash(terraform *-destroy*)",
+      "PowerShell(terraform destroy*)",
+      "PowerShell(terraform * destroy*)",
+      "PowerShell(terraform *-destroy*)"
+    ]
+  }
+}
