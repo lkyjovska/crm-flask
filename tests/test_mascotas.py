@@ -48,7 +48,7 @@ def test_buscar_por_mascota_o_por_cliente(logueado, supabase, cliente, texto):
     supabase.crear_fila_mascota(cliente["id"], nombre="Misu")
     supabase.crear_fila_mascota(otro["id"], nombre="Trufa")
 
-    pagina = logueado.get("/", query_string={"q": texto}).text
+    pagina = logueado.post("/", data={"q": texto}).text
 
     assert "Lucía Ferrer" in pagina
     assert "Marcos" not in pagina

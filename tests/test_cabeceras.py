@@ -47,6 +47,27 @@ def test_plantillas_sin_estilos_ni_scripts_en_linea(plantilla):
     assert "<script" not in html
 
 
+@pytest.mark.parametrize("ruta", ["/login", "/css/huellas.css", "/no-existe"])
+def test_referrer_permisos_y_hsts_fuera_de_vercel(client, monkeypatch, ruta):
+    monkeypatch.delenv("VERCEL", raising=False)
+
+    cabeceras = client.get(ruta).headers
+
+    # `no-referrer` rompería la comprobación CSRF en HTTPS.
+    assert cabeceras["Referrer-Policy"] == "same-origin"
+    assert "camera=()" in cabeceras["Permissions-Policy"]
+    assert cabeceras["Strict-Transport-Security"] == "max-age=63072000"
+
+
+def test_en_vercel_no_se_repite_hsts(client, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+
+    cabeceras = client.get("/login").headers
+
+    assert "Strict-Transport-Security" not in cabeceras
+    assert cabeceras["Referrer-Policy"] == "same-origin"
+
+
 def test_vercel_envia_nosniff_en_los_estaticos():
     config = json.loads((RAIZ / "vercel.json").read_text(encoding="utf-8"))
 

@@ -56,14 +56,19 @@ def resumen():
     }
 
 
-@bp.get("/")
+@bp.route("/", methods=["GET", "POST"])
 @login_required
 def lista():
-    texto = limpiar(request.args.get("q"))[:100]
-    estado = request.args.get("estado", "")
+    # Lo buscado viaja en el cuerpo del POST, nunca en la dirección, que queda
+    # en el historial y en los registros del servidor.
+    if request.method == "GET" and request.args:
+        return redirect(url_for("clientes.lista"))
+
+    texto = limpiar(request.form.get("q"))[:100]
+    estado = request.form.get("estado", "")
     if estado not in ESTADOS:
         estado = ""
-    pagina = min(max(request.args.get("pagina", 1, type=int), 1), 10_000)
+    pagina = min(max(request.form.get("pagina", 1, type=int), 1), 10_000)
 
     consulta = db().table("clientes").select("*, mascotas(nombre)")
     if texto:

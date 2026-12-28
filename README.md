@@ -67,10 +67,11 @@ Para retirar el acceso a alguien, borra su fila de `personal`.
 |---|---|---|
 | `SUPABASE_URL` | Sí | URL del proyecto |
 | `SUPABASE_KEY` | Sí | Clave publishable (`sb_publishable_...`) |
-| `FLASK_SECRET_KEY` | Sí | Cadena aleatoria larga para firmar la sesión |
+| `FLASK_SECRET_KEY` | Sí | Cadena aleatoria para firmar la sesión, de 32 caracteres o más |
 | `COOKIE_SECURE` | No | `true` por defecto. `false` solo en local por HTTP |
 
-La app no arranca si falta una obligatoria o si la clave no es la publishable.
+La app no arranca si falta una obligatoria, si la clave no es la publishable o si
+`FLASK_SECRET_KEY` tiene menos de 32 caracteres.
 
 Para generar `FLASK_SECRET_KEY`:
 

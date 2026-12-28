@@ -13,7 +13,8 @@
 </dl>
 <p><a href="{{ url_for('clientes.alta') }}" role="button">Nuevo cliente</a></p>
 
-<form method="get" role="search" class="buscador">
+<form method="post" action="{{ url_for('clientes.lista') }}" role="search" class="buscador">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="search" name="q" value="{{ q }}" maxlength="100"
          placeholder="Cliente, mascota, correo, teléfono o empresa" aria-label="Buscar">
   <select name="estado" aria-label="Estado">
@@ -53,12 +54,17 @@
 <p>No hay clientes que mostrar.</p>
 {% endif %}
 
-<p>
+{% if pagina > 1 or hay_siguiente %}
+<form method="post" action="{{ url_for('clientes.lista') }}" class="paginas">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="q" value="{{ q }}">
+  <input type="hidden" name="estado" value="{{ estado }}">
   {% if pagina > 1 %}
-  <a href="{{ url_for('clientes.lista', q=q or none, estado=estado or none, pagina=pagina - 1) }}">← Anterior</a>
+  <button type="submit" name="pagina" value="{{ pagina - 1 }}" class="outline">← Anterior</button>
   {% endif %}
   {% if hay_siguiente %}
-  <a href="{{ url_for('clientes.lista', q=q or none, estado=estado or none, pagina=pagina + 1) }}">Siguiente →</a>
+  <button type="submit" name="pagina" value="{{ pagina + 1 }}" class="outline">Siguiente →</button>
   {% endif %}
-</p>
+</form>
+{% endif %}
 {% endblock %}

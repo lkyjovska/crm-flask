@@ -4,6 +4,10 @@ import os
 
 OBLIGATORIAS = ("SUPABASE_URL", "SUPABASE_KEY", "FLASK_SECRET_KEY")
 PREFIJO_PUBLISHABLE = "sb_publishable_"
+# Con una clave corta se podría adivinar y falsificar la cookie de sesión.
+LARGO_MINIMO_CLAVE = 32
+# El formulario más grande es una nota de 2000 caracteres: unos 24 KB.
+TAMANO_MAXIMO = 64 * 1024
 
 
 class ErrorConfiguracion(RuntimeError):
@@ -31,6 +35,11 @@ def cargar_config(entorno=None):
             f"(empieza por {PREFIJO_PUBLISHABLE})."
         )
 
+    if len(valores["FLASK_SECRET_KEY"]) < LARGO_MINIMO_CLAVE:
+        raise ErrorConfiguracion(
+            f"FLASK_SECRET_KEY debe tener al menos {LARGO_MINIMO_CLAVE} caracteres."
+        )
+
     # Secure solo se desactiva de forma explícita.
     cookie_segura = entorno.get("COOKIE_SECURE", "true").strip().lower()
 
@@ -41,4 +50,5 @@ def cargar_config(entorno=None):
         "SESSION_COOKIE_SECURE": cookie_segura not in ("false", "0", "no"),
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
+        "MAX_CONTENT_LENGTH": TAMANO_MAXIMO,
     }

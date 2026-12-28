@@ -3,7 +3,7 @@ import time
 
 import httpx
 import pytest
-from supabase_auth.errors import AuthApiError, AuthRetryableError
+from supabase_auth.errors import AuthApiError, AuthRetryableError, AuthUnknownError
 
 from fake_supabase import CLAVE
 
@@ -119,7 +119,9 @@ def test_no_redirige_fuera_del_sitio(client, destino):
 
 
 def test_redirige_a_la_ruta_interna_pedida(client):
-    assert entrar(client, url="/login?next=/?q=nala").location == "/?q=nala"
+    respuesta = entrar(client, url="/login?next=/clientes/nuevo")
+
+    assert respuesta.location == "/clientes/nuevo"
 
 
 def test_logout(logueado, supabase):
@@ -129,6 +131,37 @@ def test_logout(logueado, supabase):
 
     assert respuesta.location == "/login"
     assert supabase.revocados == [token]
+    assert "access_token" not in sesion_de(logueado)
+
+
+def test_salir_con_el_token_caducado_anula_uno_renovado(logueado, supabase):
+    caducado = sesion_de(logueado)["access_token"]
+    caducar(logueado)
+
+    logueado.post("/logout")
+
+    (anulado,) = supabase.revocados
+    assert anulado != caducado
+    assert "access_token" not in sesion_de(logueado)
+
+
+@pytest.mark.parametrize(
+    "fallo",
+    [
+        AuthApiError("rate", 429, "over_request_rate_limit"),
+        AuthRetryableError("caído", 503),
+        httpx.ConnectError("sin red"),
+    ],
+)
+def test_salir_sin_poder_renovar_lo_intenta_igualmente(logueado, supabase, fallo):
+    caducado = sesion_de(logueado)["access_token"]
+    caducar(logueado)
+    supabase.fallo = fallo
+
+    respuesta = logueado.post("/logout")
+
+    assert respuesta.location == "/login"
+    assert supabase.revocados == [caducado]
     assert "access_token" not in sesion_de(logueado)
 
 
@@ -160,6 +193,27 @@ def test_un_corte_al_renovar_no_cierra_la_sesion(logueado, supabase):
 
     assert logueado.get("/").status_code == 503
     assert "access_token" in sesion_de(logueado)
+
+
+@pytest.mark.parametrize(
+    "fallo",
+    [
+        AuthApiError("rate", 429, "over_request_rate_limit"),
+        AuthApiError("error interno", 500, "unexpected_failure"),
+        AuthUnknownError("respuesta ilegible", ValueError()),
+    ],
+    ids=["429", "500", "ilegible"],
+)
+def test_un_fallo_pasajero_al_renovar_no_expulsa(logueado, supabase, fallo):
+    antes = sesion_de(logueado)
+    caducar(logueado)
+    supabase.fallo = fallo
+
+    respuesta = logueado.get("/")
+
+    assert respuesta.status_code == 503
+    assert "El servicio está ocupado" in respuesta.text
+    assert sesion_de(logueado)["refresh_token"] == antes["refresh_token"]
 
 
 def test_un_cliente_distinto_por_peticion(logueado, supabase):

@@ -21,7 +21,7 @@ from flask import (
     url_for,
 )
 from postgrest.exceptions import APIError
-from supabase_auth.errors import AuthError, AuthRetryableError
+from supabase_auth.errors import AuthError, AuthRetryableError, AuthUnknownError
 
 from crm.db import nuevo_cliente
 from crm.errores import tipo_original
@@ -32,6 +32,7 @@ bp = Blueprint("auth", __name__)
 # Segundos antes de la caducidad en los que ya se renueva el token.
 MARGEN_RENOVACION = 60
 SIN_CONEXION = "No se pudo conectar con el servicio. Inténtalo de nuevo."
+SERVICIO_OCUPADO = "El servicio está ocupado. Espera un momento y vuelve a intentarlo."
 
 
 def guardar_sesion(datos, email):
@@ -69,14 +70,42 @@ def cerrar_en_supabase(access_token):
         )
 
 
+def caduca_pronto():
+    return session.get("expira_en", 0) - time.time() < MARGEN_RENOVACION
+
+
+def token_para_salir():
+    """Supabase no anula una sesión con un token caducado: antes se renueva.
+
+    Si no se puede renovar, se intenta con el que hay.
+    """
+    if not caduca_pronto():
+        return session["access_token"]
+    try:
+        respuesta = nuevo_cliente().auth.refresh_session(session["refresh_token"])
+    except (AuthError, httpx.HTTPError) as error:
+        current_app.logger.warning(
+            "No se pudo renovar para salir: %s", tipo_original(error)
+        )
+        return session["access_token"]
+    return respuesta.session.access_token
+
+
+def es_pasajero(fallo):
+    """Fallos que no dicen que la sesión sea inválida: 429, 5xx o ilegibles."""
+    estado = getattr(fallo, "status", None) or 0
+    return isinstance(fallo, AuthUnknownError) or estado == 429 or estado >= 500
+
+
 def login_required(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
         if "access_token" not in session:
-            siguiente = request.full_path.rstrip("?") if request.method == "GET" else None
+            # Solo la ruta: los parámetros pueden llevar datos personales.
+            siguiente = request.path if request.method == "GET" else None
             return redirect(url_for("auth.login", next=siguiente))
 
-        if session.get("expira_en", 0) - time.time() < MARGEN_RENOVACION:
+        if caduca_pronto():
             try:
                 respuesta = nuevo_cliente().auth.refresh_session(
                     session["refresh_token"]
@@ -86,7 +115,12 @@ def login_required(vista):
                     "No se pudo renovar la sesión: %s", tipo_original(fallo)
                 )
                 abort(503, SIN_CONEXION)
-            except AuthError:
+            except AuthError as fallo:
+                if es_pasajero(fallo):
+                    current_app.logger.error(
+                        "No se pudo renovar la sesión: %s", tipo_original(fallo)
+                    )
+                    abort(503, SERVICIO_OCUPADO)
                 session.clear()
                 flash("Tu sesión ha caducado. Vuelve a entrar.")
                 return redirect(url_for("auth.login"))
@@ -140,9 +174,8 @@ def login():
 
 @bp.post("/logout")
 def logout():
-    token = session.get("access_token")
-    if token:
-        cerrar_en_supabase(token)
+    if "access_token" in session:
+        cerrar_en_supabase(token_para_salir())
     session.clear()
     flash("Has cerrado la sesión.")
     return redirect(url_for("auth.login"))

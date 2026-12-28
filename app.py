@@ -1,6 +1,7 @@
 """Punto de entrada: Vercel y `flask run` usan la variable `app`."""
 
 import logging
+import os
 from pathlib import Path
 
 import httpx
@@ -47,7 +48,14 @@ CABECERAS_DE_SEGURIDAD = {
     "Content-Security-Policy": CSP,
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
+    # No `no-referrer`: en HTTPS la comprobación CSRF necesita esta cabecera.
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": (
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    ),
 }
+# Vercel ya añade su HSTS; los navegadores la ignoran si llega por HTTP.
+HSTS = "max-age=63072000"
 
 # Códigos de PostgREST para un token caducado o no válido.
 ERRORES_DE_SESION = ("PGRST301", "PGRST303")
@@ -55,6 +63,7 @@ ERRORES_DE_SESION = ("PGRST301", "PGRST303")
 MENSAJES = {
     404: "La página o el registro que buscas no existe.",
     405: "Esa operación no está permitida.",
+    413: "Lo que has enviado es demasiado grande. Acórtalo y vuelve a intentarlo.",
     500: "Algo ha fallado. Inténtalo de nuevo.",
 }
 
@@ -92,6 +101,8 @@ def create_app(config=None):
     @app.after_request
     def anadir_cabeceras(respuesta):
         respuesta.headers.update(CABECERAS_DE_SEGURIDAD)
+        if not os.environ.get("VERCEL"):
+            respuesta.headers["Strict-Transport-Security"] = HSTS
         archivo = request.endpoint == "estaticos" and respuesta.status_code < 400
         if request.endpoint != "salud" and not archivo:
             respuesta.headers["Cache-Control"] = "no-store"
@@ -129,6 +140,10 @@ def registrar_errores(app):
                 return redirect(url_for("clientes.lista"))
             flash("El formulario había caducado. Vuelve a intentarlo.")
             return redirect(url_for("auth.login"))
+        # La búsqueda es un POST y su página puede llevar mucho rato abierta.
+        if request.endpoint == "clientes.lista":
+            flash("La búsqueda había caducado. Vuelve a buscar.")
+            return redirect(url_for("clientes.lista"))
         # Doble toque en «Salir»: el primero ya cerró la sesión. Con la sesión
         # abierta, un token que no vale se sigue rechazando.
         if request.endpoint == "auth.logout" and "access_token" not in session:

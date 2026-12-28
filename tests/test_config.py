@@ -5,14 +5,14 @@ from crm.config import ErrorConfiguracion, cargar_config
 ENTORNO = {
     "SUPABASE_URL": "https://ejemplo.supabase.co",
     "SUPABASE_KEY": "sb_publishable_prueba",
-    "FLASK_SECRET_KEY": "clave-de-prueba",
+    "FLASK_SECRET_KEY": "prueba-prueba-prueba-prueba-prueba",
 }
 
 
 def test_configuracion_completa():
     config = cargar_config(ENTORNO)
 
-    assert config["SECRET_KEY"] == "clave-de-prueba"
+    assert config["SECRET_KEY"] == ENTORNO["FLASK_SECRET_KEY"]
     assert config["SESSION_COOKIE_SECURE"] is True
     assert config["SESSION_COOKIE_HTTPONLY"] is True
     assert config["SESSION_COOKIE_SAMESITE"] == "Lax"
@@ -29,6 +29,21 @@ def test_falla_si_falta_una_variable(nombre, valor):
 
     with pytest.raises(ErrorConfiguracion, match=nombre):
         cargar_config(entorno)
+
+
+def test_rechaza_una_clave_secreta_corta_sin_mostrarla():
+    corta = "NoDebeVerse" + "x" * 20  # 31 caracteres
+
+    with pytest.raises(ErrorConfiguracion, match="FLASK_SECRET_KEY") as error:
+        cargar_config({**ENTORNO, "FLASK_SECRET_KEY": corta})
+
+    assert "NoDebeVerse" not in str(error.value)
+
+
+def test_acepta_una_clave_secreta_de_32_caracteres():
+    config = cargar_config({**ENTORNO, "FLASK_SECRET_KEY": "x" * 32})
+
+    assert config["SECRET_KEY"] == "x" * 32
 
 
 def test_rechaza_clave_no_publishable_sin_mostrarla():
