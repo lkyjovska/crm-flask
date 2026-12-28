@@ -87,7 +87,7 @@ def test_busqueda_estado_orden_y_pagina(real, peticiones):
     entrar(real)
     peticiones.clear()
 
-    real.get("/", query_string={"q": 'a,"b)', "estado": "activo", "pagina": "2"})
+    real.post("/", data={"q": 'a,"b)', "estado": "activo", "pagina": "2"})
 
     (consulta,) = [p for p in peticiones if "or" in p.url.params]
     parametros = consulta.url.params
@@ -156,7 +156,7 @@ def test_la_busqueda_no_queda_en_los_registros(real, peticiones, caplog):
     peticiones.clear()
 
     with caplog.at_level(logging.DEBUG):
-        real.get("/", query_string={"q": "Lucía"})
+        real.post("/", data={"q": "Lucía"})
 
     assert any("Lucía" in p.url.params.get("or", "") for p in peticiones)
     assert "Lucía" not in caplog.text

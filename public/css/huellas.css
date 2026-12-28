@@ -157,6 +157,16 @@ button,
   font-weight: 700;
 }
 
+.paginas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.paginas button {
+  width: auto;
+}
+
 /* ---------- Panel de cifras ---------- */
 .panel {
   display: grid;

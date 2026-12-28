@@ -73,7 +73,8 @@ def login_required(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
         if "access_token" not in session:
-            siguiente = request.full_path.rstrip("?") if request.method == "GET" else None
+            # Solo la ruta: los parámetros pueden llevar datos personales.
+            siguiente = request.path if request.method == "GET" else None
             return redirect(url_for("auth.login", next=siguiente))
 
         if session.get("expira_en", 0) - time.time() < MARGEN_RENOVACION:

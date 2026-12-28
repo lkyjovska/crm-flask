@@ -129,6 +129,10 @@ def registrar_errores(app):
                 return redirect(url_for("clientes.lista"))
             flash("El formulario había caducado. Vuelve a intentarlo.")
             return redirect(url_for("auth.login"))
+        # La búsqueda es un POST y su página puede llevar mucho rato abierta.
+        if request.endpoint == "clientes.lista":
+            flash("La búsqueda había caducado. Vuelve a buscar.")
+            return redirect(url_for("clientes.lista"))
         # Doble toque en «Salir»: el primero ya cerró la sesión. Con la sesión
         # abierta, un token que no vale se sigue rechazando.
         if request.endpoint == "auth.logout" and "access_token" not in session:

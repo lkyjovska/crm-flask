@@ -119,7 +119,9 @@ def test_no_redirige_fuera_del_sitio(client, destino):
 
 
 def test_redirige_a_la_ruta_interna_pedida(client):
-    assert entrar(client, url="/login?next=/?q=nala").location == "/?q=nala"
+    respuesta = entrar(client, url="/login?next=/clientes/nuevo")
+
+    assert respuesta.location == "/clientes/nuevo"
 
 
 def test_logout(logueado, supabase):

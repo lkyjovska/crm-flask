@@ -132,7 +132,7 @@ def test_los_demas_fallos_registran_el_tipo_original(
         elif operacion == "logout":
             client.post("/logout")
         else:
-            client.get("/", query_string={"q": "Lucía"})
+            client.post("/", data={"q": "Lucía"})
 
     assert supabase_falso.peticiones
     assert origen.__name__ in caplog.text

@@ -40,7 +40,8 @@ def test_panel_de_cifras(logueado, supabase, datos):
 
     assert cifras(logueado.get("/")) == esperado
     # La búsqueda filtra la lista, no el resumen.
-    assert cifras(logueado.get("/?q=olivos&estado=activo")) == esperado
+    filtrada = logueado.post("/", data={"q": "olivos", "estado": "activo"})
+    assert cifras(filtrada) == esperado
 
 
 def test_panel_sin_datos(logueado):
@@ -69,7 +70,7 @@ def test_listado_vacio(logueado):
     ],
 )
 def test_busqueda(logueado, datos, texto, esperado):
-    respuesta = logueado.get("/", query_string={"q": texto})
+    respuesta = logueado.post("/", data={"q": texto})
 
     assert respuesta.status_code == 200
     assert nombres(respuesta) == esperado
@@ -83,11 +84,13 @@ def test_el_correo_solo_se_parte_por_la_arroba(logueado, supabase):
 
 
 def test_filtro_por_estado(logueado, datos):
-    assert nombres(logueado.get("/?estado=activo")) == ["Lucía Ferrer"]
+    respuesta = logueado.post("/", data={"estado": "activo"})
+
+    assert nombres(respuesta) == ["Lucía Ferrer"]
 
 
 def test_estado_desconocido_se_ignora(logueado, datos):
-    assert len(nombres(logueado.get("/?estado=otro"))) == 3
+    assert len(nombres(logueado.post("/", data={"estado": "otro"}))) == 3
 
 
 def test_paginacion(logueado, supabase):
@@ -95,7 +98,7 @@ def test_paginacion(logueado, supabase):
         supabase.crear_fila_cliente()
 
     primera = logueado.get("/")
-    segunda = logueado.get("/?pagina=2")
+    segunda = logueado.post("/", data={"pagina": "2"})
 
     assert primera.text.count(">Cliente 0") == 20
     assert "Siguiente" in primera.text
@@ -106,7 +109,7 @@ def test_paginacion(logueado, supabase):
 
 @pytest.mark.parametrize("pagina", ["0", "-3", "abc", "999999999999"])
 def test_pagina_no_valida(logueado, datos, pagina):
-    assert logueado.get(f"/?pagina={pagina}").status_code == 200
+    assert logueado.post("/", data={"pagina": pagina}).status_code == 200
 
 
 def test_el_html_de_los_datos_se_escapa(logueado, supabase):
