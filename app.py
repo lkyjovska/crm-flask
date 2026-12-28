@@ -63,6 +63,7 @@ ERRORES_DE_SESION = ("PGRST301", "PGRST303")
 MENSAJES = {
     404: "La página o el registro que buscas no existe.",
     405: "Esa operación no está permitida.",
+    413: "Lo que has enviado es demasiado grande. Acórtalo y vuelve a intentarlo.",
     500: "Algo ha fallado. Inténtalo de nuevo.",
 }
 

@@ -4,6 +4,8 @@ import os
 
 OBLIGATORIAS = ("SUPABASE_URL", "SUPABASE_KEY", "FLASK_SECRET_KEY")
 PREFIJO_PUBLISHABLE = "sb_publishable_"
+# El formulario más grande es una nota de 2000 caracteres: unos 24 KB.
+TAMANO_MAXIMO = 64 * 1024
 
 
 class ErrorConfiguracion(RuntimeError):
@@ -41,4 +43,5 @@ def cargar_config(entorno=None):
         "SESSION_COOKIE_SECURE": cookie_segura not in ("false", "0", "no"),
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
+        "MAX_CONTENT_LENGTH": TAMANO_MAXIMO,
     }
