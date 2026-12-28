@@ -25,7 +25,7 @@ csrf = CSRFProtect()
 
 # Todo se carga desde el propio sitio y no hay JavaScript. `data:` es para los
 # iconos que Pico.css lleva incrustados.
-CSP = "; ".join(
+CSP = "; ".join(  # noqa: FLY002  (una directiva por línea se lee mejor)
     (
         "default-src 'none'",
         "style-src 'self'",

@@ -11,7 +11,7 @@ os.environ.update(
     COOKIE_SECURE="true",
 )
 
-from fake_supabase import CLAVE, FakeSupabase  # noqa: E402
+from fake_supabase import CLAVE, FakeSupabase
 
 
 @pytest.fixture
