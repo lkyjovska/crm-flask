@@ -7,7 +7,7 @@ import pytest
 os.environ.update(
     SUPABASE_URL="https://ejemplo.supabase.co",
     SUPABASE_KEY="sb_publishable_prueba",
-    FLASK_SECRET_KEY="clave-de-prueba",
+    FLASK_SECRET_KEY="prueba-prueba-prueba-prueba-prueba",
     COOKIE_SECURE="true",
 )
 
