@@ -157,10 +157,12 @@ def ficha(cliente_id):
 @login_required
 def alta():
     form = ClienteForm()
-    if form.validate_on_submit():
-        if guardar(form, db().table("clientes").insert(form.datos())) is not None:
-            flash("Cliente creado.")
-            return redirect(url_for("clientes.lista"))
+    if (
+        form.validate_on_submit()
+        and guardar(form, db().table("clientes").insert(form.datos())) is not None
+    ):
+        flash("Cliente creado.")
+        return redirect(url_for("clientes.lista"))
     return render_template("formulario.html", form=form, titulo="Nuevo cliente")
 
 

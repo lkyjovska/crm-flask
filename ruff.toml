@@ -1,0 +1,5 @@
+[lint.isort]
+# La carpeta supabase/ (SQL) hace que ruff tome la librería por código propio.
+known-third-party = ["supabase"]
+# Vive en tests/ y ruff no la reconoce como propia.
+known-first-party = ["fake_supabase"]
