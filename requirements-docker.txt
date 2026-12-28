@@ -1,0 +1,3 @@
+# Solo para la imagen de Docker. Vercel instala únicamente requirements.txt.
+-r requirements.txt
+gunicorn==27.0.1

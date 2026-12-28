@@ -48,7 +48,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
-      - run: pip-audit -r requirements.txt
+      # Incluye requirements.txt y, además, gunicorn.
+      - run: pip-audit -r requirements-docker.txt
 
   secretos:
     runs-on: ubuntu-latest
