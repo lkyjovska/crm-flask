@@ -3,7 +3,7 @@ import time
 
 import httpx
 import pytest
-from supabase_auth.errors import AuthApiError, AuthRetryableError
+from supabase_auth.errors import AuthApiError, AuthRetryableError, AuthUnknownError
 
 from fake_supabase import CLAVE
 
@@ -193,6 +193,27 @@ def test_un_corte_al_renovar_no_cierra_la_sesion(logueado, supabase):
 
     assert logueado.get("/").status_code == 503
     assert "access_token" in sesion_de(logueado)
+
+
+@pytest.mark.parametrize(
+    "fallo",
+    [
+        AuthApiError("rate", 429, "over_request_rate_limit"),
+        AuthApiError("error interno", 500, "unexpected_failure"),
+        AuthUnknownError("respuesta ilegible", ValueError()),
+    ],
+    ids=["429", "500", "ilegible"],
+)
+def test_un_fallo_pasajero_al_renovar_no_expulsa(logueado, supabase, fallo):
+    antes = sesion_de(logueado)
+    caducar(logueado)
+    supabase.fallo = fallo
+
+    respuesta = logueado.get("/")
+
+    assert respuesta.status_code == 503
+    assert "El servicio está ocupado" in respuesta.text
+    assert sesion_de(logueado)["refresh_token"] == antes["refresh_token"]
 
 
 def test_un_cliente_distinto_por_peticion(logueado, supabase):

@@ -21,7 +21,7 @@ from flask import (
     url_for,
 )
 from postgrest.exceptions import APIError
-from supabase_auth.errors import AuthError, AuthRetryableError
+from supabase_auth.errors import AuthError, AuthRetryableError, AuthUnknownError
 
 from crm.db import nuevo_cliente
 from crm.errores import tipo_original
@@ -32,6 +32,7 @@ bp = Blueprint("auth", __name__)
 # Segundos antes de la caducidad en los que ya se renueva el token.
 MARGEN_RENOVACION = 60
 SIN_CONEXION = "No se pudo conectar con el servicio. Inténtalo de nuevo."
+SERVICIO_OCUPADO = "El servicio está ocupado. Espera un momento y vuelve a intentarlo."
 
 
 def guardar_sesion(datos, email):
@@ -90,6 +91,12 @@ def token_para_salir():
     return respuesta.session.access_token
 
 
+def es_pasajero(fallo):
+    """Fallos que no dicen que la sesión sea inválida: 429, 5xx o ilegibles."""
+    estado = getattr(fallo, "status", None) or 0
+    return isinstance(fallo, AuthUnknownError) or estado == 429 or estado >= 500
+
+
 def login_required(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
@@ -108,7 +115,12 @@ def login_required(vista):
                     "No se pudo renovar la sesión: %s", tipo_original(fallo)
                 )
                 abort(503, SIN_CONEXION)
-            except AuthError:
+            except AuthError as fallo:
+                if es_pasajero(fallo):
+                    current_app.logger.error(
+                        "No se pudo renovar la sesión: %s", tipo_original(fallo)
+                    )
+                    abort(503, SERVICIO_OCUPADO)
                 session.clear()
                 flash("Tu sesión ha caducado. Vuelve a entrar.")
                 return redirect(url_for("auth.login"))
