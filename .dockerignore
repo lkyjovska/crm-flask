@@ -1,0 +1,13 @@
+# Se excluye todo y se permite solo lo que la imagen necesita.
+*
+!requirements.txt
+!requirements-docker.txt
+!app.py
+!crm
+!templates
+!public
+
+# Tampoco dentro de las carpetas permitidas.
+**/__pycache__
+**/*.pyc
+**/.env*

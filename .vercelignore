@@ -6,3 +6,7 @@ tests/
 __pycache__/
 .pytest_cache/
 /supabase/
+Dockerfile
+.dockerignore
+compose.yaml
+requirements-docker.txt
