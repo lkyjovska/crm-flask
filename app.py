@@ -1,6 +1,7 @@
 """Punto de entrada: Vercel y `flask run` usan la variable `app`."""
 
 import logging
+import os
 from pathlib import Path
 
 import httpx
@@ -47,7 +48,14 @@ CABECERAS_DE_SEGURIDAD = {
     "Content-Security-Policy": CSP,
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
+    # No `no-referrer`: en HTTPS la comprobación CSRF necesita esta cabecera.
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": (
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    ),
 }
+# Vercel ya añade su HSTS; los navegadores la ignoran si llega por HTTP.
+HSTS = "max-age=63072000"
 
 # Códigos de PostgREST para un token caducado o no válido.
 ERRORES_DE_SESION = ("PGRST301", "PGRST303")
@@ -92,6 +100,8 @@ def create_app(config=None):
     @app.after_request
     def anadir_cabeceras(respuesta):
         respuesta.headers.update(CABECERAS_DE_SEGURIDAD)
+        if not os.environ.get("VERCEL"):
+            respuesta.headers["Strict-Transport-Security"] = HSTS
         archivo = request.endpoint == "estaticos" and respuesta.status_code < 400
         if request.endpoint != "salud" and not archivo:
             respuesta.headers["Cache-Control"] = "no-store"
