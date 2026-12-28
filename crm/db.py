@@ -8,13 +8,13 @@ from flask import current_app, g, session
 from supabase import ClientOptions, create_client
 
 
-def nuevo_cliente(access_token=None):
+def nuevo_cliente(access_token=None, espera=10):
     """Cliente nuevo. Sin token actúa como `anon`; con token, como el usuario."""
     crear = current_app.config.get("SUPABASE_FACTORY") or create_client
     opciones = ClientOptions(
         auto_refresh_token=False,
         persist_session=False,
-        postgrest_client_timeout=10,
+        postgrest_client_timeout=espera,
     )
     cliente = crear(
         current_app.config["SUPABASE_URL"],
