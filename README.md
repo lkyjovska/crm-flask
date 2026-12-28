@@ -26,6 +26,18 @@ contenido.
 La app envía `Content-Security-Policy` (sin `unsafe-inline`, así que no admite
 estilos ni scripts en línea), `X-Frame-Options` y `X-Content-Type-Options`.
 
+### Límite de intentos de login
+
+Tras 5 fallos en 15 minutos desde la misma IP (en IPv6, el mismo bloque `/64`) con
+el mismo correo, la app responde 429 sin llamar a Supabase Auth. Entrar bien pone
+la cuenta a cero. Solo se guarda un HMAC de la pareja; si el contador falla, se
+deja entrar y queda un aviso en el registro.
+
+Este límite no para a quien llame directamente a Supabase Auth con la clave
+publishable, ni ataques repartidos entre muchas IP o que prueben muchos correos
+desde una sola. Tampoco para contraseñas robadas que aciertan a la primera, ni
+nada mientras el contador esté fallando.
+
 ## Diseño
 
 Paleta frambuesa y menta, definida al principio de `public/css/huellas.css`;
@@ -47,6 +59,9 @@ local los sirve Flask en las mismas rutas.
      repetir.
    - `supabase/pruebas_rls_mascotas.sql`: debe devolver
      `Pruebas RLS de mascotas superadas`; también termina en `rollback`.
+   - `supabase/limite_login.sql`: contador del límite de login. Se puede repetir.
+   - `supabase/pruebas_limite_login.sql`: debe devolver
+     `Pruebas del límite de login superadas`; también termina en `rollback`.
 
    Al actualizar una instalación anterior, ejecuta `mascotas.sql` **antes** de
    desplegar: sin la tabla, la lista de clientes da error.
@@ -69,6 +84,7 @@ Para retirar el acceso a alguien, borra su fila de `personal`.
 | `SUPABASE_KEY` | Sí | Clave publishable (`sb_publishable_...`) |
 | `FLASK_SECRET_KEY` | Sí | Cadena aleatoria para firmar la sesión, de 32 caracteres o más |
 | `COOKIE_SECURE` | No | `true` por defecto. `false` solo en local por HTTP |
+| `PROXY_DE_CONFIANZA` | No | `true` solo en Docker detrás de Caddy, para leer la IP de `X-Forwarded-For`. En Vercel no hace falta |
 
 La app no arranca si falta una obligatoria, si la clave no es la publishable o si
 `FLASK_SECRET_KEY` tiene menos de 32 caracteres.

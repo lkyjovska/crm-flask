@@ -43,7 +43,11 @@ def cargar_config(entorno=None):
     # Secure solo se desactiva de forma explícita.
     cookie_segura = entorno.get("COOKIE_SECURE", "true").strip().lower()
 
+    # Solo detrás de un proxy propio (Caddy): permite leer X-Forwarded-For.
+    proxy = entorno.get("PROXY_DE_CONFIANZA", "").strip().lower()
+
     return {
+        "PROXY_DE_CONFIANZA": proxy in ("true", "1", "si", "sí"),
         "SUPABASE_URL": valores["SUPABASE_URL"],
         "SUPABASE_KEY": valores["SUPABASE_KEY"],
         "SECRET_KEY": valores["FLASK_SECRET_KEY"],

@@ -37,6 +37,9 @@ Respira. Sigue el orden. **Mira antes de tocar** y apunta la hora de cada cosa.
 | El registro dice `TimeoutError`, algo con `Timeout` o `ConnectError` | Si Supabase está caído o pausado, y si `SUPABASE_URL` cambió | Si es Supabase, espera o reactiva el proyecto. No cambies código |
 | El registro dice `código …` | La base de datos o su API contestan con un error. Revisa cambios de SQL, permisos y la clave | Apunta el código y deshaz el último cambio |
 | Las dos rutas dan `ok`, pero no se puede entrar | Registro `Fallo en el login: …`, Supabase Auth y si la persona está en la tabla `personal` | No crees ni autorices cuentas con prisa: confirma quién es |
+| «Demasiados intentos. Espera 15 minutos.» | Si son varias personas a la vez en Docker, que `PROXY_DE_CONFIANZA=true` esté puesta | Espera 15 minutos. No desactives el límite |
+| El registro dice `Fallo del contador de intentos` | Se entra, pero **sin límite**. Si está aplicado `supabase/limite_login.sql` | Aplícalo o espera a que Supabase vuelva |
+| «Correo o contraseña incorrectos.» y el registro dice `Login de una cuenta sin autorización` | La contraseña es buena, pero falta la fila en `personal` | Confirma quién es antes de autorizar |
 | Página «No se pudo completar la operación» (502) | Registro `Error de Supabase: código …` | Comprueba si falta aplicar algún SQL de `supabase/` |
 | `/salud/datos` da `ok`, pero hay páginas que fallan | Los registros de la petición que falla | `ok` solo dice que la base de datos contesta, no que todo funcione |
 

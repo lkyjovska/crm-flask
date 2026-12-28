@@ -49,6 +49,10 @@ def real(app, peticiones):
             )
         if ruta == "/auth/v1/logout":
             return httpx.Response(204)
+        if ruta == "/rest/v1/rpc/login_intento":
+            return httpx.Response(200, json=41)
+        if ruta.startswith("/rest/v1/rpc/"):
+            return httpx.Response(204)
         if ruta == "/rest/v1/personal":
             return httpx.Response(200, json=[{"user_id": USUARIO["id"]}])
         return httpx.Response(200, json=[])
@@ -76,11 +80,16 @@ def entrar(cliente):
 def test_login_envia_la_clave_y_el_token_del_usuario(real, peticiones):
     assert entrar(real).status_code == 302
 
-    login, personal = peticiones
+    intento, login, personal, acierto = peticiones
+    assert intento.url.path == "/rest/v1/rpc/login_intento"
+    assert acierto.url.path == "/rest/v1/rpc/login_acierto"
+    clave = json.loads(intento.content)["p_clave"]
+    assert json.loads(acierto.content) == {"p_clave": clave}
+    assert intento.headers["authorization"] == "Bearer sb_publishable_prueba"
     assert json.loads(login.content)["email"] == "ana@example.com"
     assert login.headers["apikey"] == "sb_publishable_prueba"
     assert personal.headers["apikey"] == "sb_publishable_prueba"
-    assert personal.headers["authorization"] == "Bearer jwt-1"
+    assert personal.headers["authorization"] == "Bearer jwt-2"
 
 
 def test_busqueda_estado_orden_y_pagina(real, peticiones):
