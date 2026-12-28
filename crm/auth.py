@@ -24,6 +24,7 @@ from postgrest.exceptions import APIError
 from supabase_auth.errors import AuthError, AuthRetryableError
 
 from crm.db import nuevo_cliente
+from crm.errores import tipo_original
 from crm.forms import LoginForm
 
 bp = Blueprint("auth", __name__)
@@ -62,8 +63,10 @@ def cerrar_en_supabase(access_token):
     """Revoca la sesión. Si falla, la cookie se borra igualmente."""
     try:
         nuevo_cliente().auth.admin.sign_out(access_token, "local")
-    except (AuthError, httpx.HTTPError):
-        current_app.logger.warning("No se pudo revocar la sesión en Supabase")
+    except (AuthError, httpx.HTTPError) as error:
+        current_app.logger.warning(
+            "No se pudo revocar la sesión en Supabase: %s", tipo_original(error)
+        )
 
 
 def login_required(vista):
@@ -78,7 +81,10 @@ def login_required(vista):
                 respuesta = nuevo_cliente().auth.refresh_session(
                     session["refresh_token"]
                 )
-            except (AuthRetryableError, httpx.HTTPError):
+            except (AuthRetryableError, httpx.HTTPError) as fallo:
+                current_app.logger.error(
+                    "No se pudo renovar la sesión: %s", tipo_original(fallo)
+                )
                 abort(503, SIN_CONEXION)
             except AuthError:
                 session.clear()
@@ -113,7 +119,8 @@ def login():
                 .execute()
                 .data
             )
-        except (AuthRetryableError, httpx.HTTPError, APIError):
+        except (AuthRetryableError, httpx.HTTPError, APIError) as fallo:
+            current_app.logger.error("Fallo en el login: %s", tipo_original(fallo))
             error = SIN_CONEXION
         except AuthError as fallo:
             if getattr(fallo, "status", None) == 429:

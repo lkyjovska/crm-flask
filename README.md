@@ -98,6 +98,12 @@ ese archivo a git.
 `GET /salud` responde `{"estado":"ok"}` sin login. Solo indica que la app está
 arrancada; no comprueba la conexión con Supabase.
 
+`GET /salud/datos`, también sin login, pide a la base de datos como mucho un `id`
+de `clientes` sin sesión, con 3 segundos de espera y sin reintentos. Responde
+`{"estado":"ok"}` (200) o `{"estado":"error"}` (503), nunca datos. Como `anon` no
+tiene permiso, cada comprobación correcta puede dejar un «permission denied» en
+los registros de Postgres de Supabase.
+
 ## Tests
 
 ```powershell

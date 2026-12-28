@@ -5,6 +5,7 @@ llamadas de Auth que usa la app existen y se entienden.
 """
 
 import json
+import logging
 import time
 
 import httpx
@@ -148,3 +149,15 @@ def test_renovacion_y_logout(real, peticiones):
     assert salida.url.path == "/auth/v1/logout"
     assert salida.url.params["scope"] == "local"
     assert salida.headers["authorization"].startswith("Bearer jwt-")
+
+
+def test_la_busqueda_no_queda_en_los_registros(real, peticiones, caplog):
+    entrar(real)
+    peticiones.clear()
+
+    with caplog.at_level(logging.DEBUG):
+        real.get("/", query_string={"q": "Lucía"})
+
+    assert any("Lucía" in p.url.params.get("or", "") for p in peticiones)
+    assert "Lucía" not in caplog.text
+    assert "Luc%C3%ADa" not in caplog.text

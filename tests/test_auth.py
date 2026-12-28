@@ -86,7 +86,7 @@ def test_validacion_no_llama_a_supabase(client, supabase):
 
 
 def test_todas_las_rutas_privadas_exigen_sesion(app, client):
-    publicas = {"estaticos", "salud", "auth.login", "auth.logout"}
+    publicas = {"estaticos", "salud", "salud_datos", "auth.login", "auth.logout"}
     for regla in app.url_map.iter_rules():
         if regla.endpoint in publicas:
             continue

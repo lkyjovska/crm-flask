@@ -1,5 +1,6 @@
 """Punto de entrada: Vercel y `flask run` usan la variable `app`."""
 
+import logging
 from pathlib import Path
 
 import httpx
@@ -20,8 +21,15 @@ from werkzeug.exceptions import HTTPException
 
 from crm import auth, clientes, mascotas
 from crm.config import cargar_config
+from crm.db import nuevo_cliente
+from crm.errores import tipo_original
 
 csrf = CSRFProtect()
+
+# En INFO y DEBUG estas librerías escriben la dirección completa de cada petición
+# a Supabase, que incluye lo que se busca (nombres, correos, teléfonos).
+for libreria in ("httpx", "httpcore"):
+    logging.getLogger(libreria).setLevel(logging.WARNING)
 
 # Todo se carga desde el propio sitio y no hay JavaScript. `data:` es para los
 # iconos que Pico.css lleva incrustados.
@@ -63,6 +71,22 @@ def create_app(config=None):
 
     @app.get("/salud")
     def salud():
+        return {"estado": "ok"}
+
+    @app.get("/salud/datos")
+    def salud_datos():
+        """Comprueba que Supabase y su base de datos responden. No devuelve datos."""
+        try:
+            consulta = nuevo_cliente(espera=3).table("clientes").select("id").limit(1)
+            consulta.retry(False).execute()
+        except APIError as error:
+            # 42501: la base de datos responde y niega el acceso a `anon`.
+            if error.code != "42501":
+                app.logger.error("Comprobación de datos: código %s", error.code)
+                return {"estado": "error"}, 503
+        except Exception as error:  # noqa: BLE001  (cualquier otro fallo es un 503)
+            app.logger.error("Comprobación de datos: %s", tipo_original(error))
+            return {"estado": "error"}, 503
         return {"estado": "ok"}
 
     @app.after_request
@@ -134,7 +158,7 @@ def registrar_errores(app):
 
     @app.errorhandler(httpx.HTTPError)
     def error_de_conexion(error):
-        app.logger.error("Error de conexión con Supabase: %s", type(error).__name__)
+        app.logger.error("Error de conexión con Supabase: %s", tipo_original(error))
         return pagina_de_error(503, auth.SIN_CONEXION)
 
 
