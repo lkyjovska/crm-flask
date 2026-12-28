@@ -60,8 +60,38 @@ class FakeSupabase:
         self.ultimo_id = 0
         self.clientes_creados = []
         self.fallo = None
+        self.llamadas_login = 0
+        # Lo que hacen las funciones de supabase/limite_login.sql.
+        self.intentos = {}  # clave -> [(id, momento)]
+        self.adelanto = 0
+        self.fallo_contador = None
         self.crear_usuario("ana@example.com", personal=True)
         self.crear_usuario("ajeno@example.com", personal=False)
+
+    def avanzar(self, segundos):
+        self.adelanto += segundos
+
+    def login_intento(self, p_clave):
+        ahora = time.time() + self.adelanto
+        recientes = [
+            (i, momento)
+            for i, momento in self.intentos.get(p_clave, [])
+            if momento > ahora - 15 * 60
+        ]
+        self.intentos[p_clave] = recientes
+        if len(recientes) >= 5:
+            return 0
+        self.ultimo_id += 1
+        recientes.append((self.ultimo_id, ahora))
+        return self.ultimo_id
+
+    def login_acierto(self, p_clave):
+        self.intentos.pop(p_clave, None)
+
+    def login_descartar(self, p_clave, p_id):
+        self.intentos[p_clave] = [
+            fila for fila in self.intentos.get(p_clave, []) if fila[0] != p_id
+        ]
 
     def crear_usuario(self, email, personal):
         user_id = str(uuid.uuid4())
@@ -132,6 +162,25 @@ class FakeClient:
     def table(self, nombre):
         return FakeQuery(self.servidor, self.token, nombre)
 
+    def rpc(self, funcion, parametros):
+        return FakeRpc(self.servidor, funcion, parametros)
+
+
+class FakeRpc:
+    def __init__(self, servidor, funcion, parametros):
+        self.servidor = servidor
+        self.funcion = funcion
+        self.parametros = parametros
+
+    def retry(self, enabled):
+        return self
+
+    def execute(self):
+        if self.servidor.fallo_contador:
+            raise self.servidor.fallo_contador
+        datos = getattr(self.servidor, self.funcion)(**self.parametros)
+        return SimpleNamespace(data=datos)
+
 
 class FakeAuth:
     def __init__(self, servidor):
@@ -143,6 +192,7 @@ class FakeAuth:
             raise self.servidor.fallo
 
     def sign_in_with_password(self, datos):
+        self.servidor.llamadas_login += 1
         self._comprobar_fallo()
         user_id = self.servidor.usuarios.get(datos["email"])
         if user_id is None or datos["password"] != CLAVE:

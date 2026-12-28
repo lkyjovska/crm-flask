@@ -26,6 +26,12 @@ from supabase_auth.errors import AuthError, AuthRetryableError, AuthUnknownError
 from crm.db import nuevo_cliente
 from crm.errores import tipo_original
 from crm.forms import LoginForm
+from crm.limite import (
+    borrar_intentos,
+    clave_de_intento,
+    descartar_intento,
+    pedir_intento,
+)
 
 bp = Blueprint("auth", __name__)
 
@@ -33,6 +39,8 @@ bp = Blueprint("auth", __name__)
 MARGEN_RENOVACION = 60
 SIN_CONEXION = "No se pudo conectar con el servicio. Inténtalo de nuevo."
 SERVICIO_OCUPADO = "El servicio está ocupado. Espera un momento y vuelve a intentarlo."
+INCORRECTOS = "Correo o contraseña incorrectos."
+BLOQUEADO = "Demasiados intentos. Espera 15 minutos."
 
 
 def guardar_sesion(datos, email):
@@ -139,6 +147,10 @@ def login():
     form = LoginForm()
     error = None
     if form.validate_on_submit():
+        clave = clave_de_intento(form.email.data)
+        intento = pedir_intento(clave)
+        if intento == 0:
+            return render_template("login.html", form=form, error=BLOQUEADO), 429
         try:
             respuesta = nuevo_cliente().auth.sign_in_with_password(
                 {"email": form.email.data, "password": form.password.data}
@@ -155,19 +167,26 @@ def login():
             )
         except (AuthRetryableError, httpx.HTTPError, APIError) as fallo:
             current_app.logger.error("Fallo en el login: %s", tipo_original(fallo))
+            descartar_intento(clave, intento)
             error = SIN_CONEXION
         except AuthError as fallo:
+            if es_pasajero(fallo):
+                descartar_intento(clave, intento)
             if getattr(fallo, "status", None) == 429:
                 error = "Demasiados intentos. Espera un momento."
             else:
-                error = "Correo o contraseña incorrectos."
+                error = INCORRECTOS
         else:
             if autorizado:
+                borrar_intentos(clave)
                 session.clear()
                 guardar_sesion(respuesta.session, respuesta.user.email)
                 return redirect(destino_seguro(request.args.get("next")))
             cerrar_en_supabase(token)
-            error = "Tu cuenta no está autorizada para usar este CRM."
+            # El mismo mensaje que con una contraseña mala, y el intento cuenta:
+            # así no se confirma que la contraseña era correcta.
+            current_app.logger.warning("Login de una cuenta sin autorización")
+            error = INCORRECTOS
 
     return render_template("login.html", form=form, error=error)
 

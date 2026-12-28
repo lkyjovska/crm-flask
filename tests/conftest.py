@@ -9,6 +9,7 @@ os.environ.update(
     SUPABASE_KEY="sb_publishable_prueba",
     FLASK_SECRET_KEY="prueba-prueba-prueba-prueba-prueba",
     COOKIE_SECURE="true",
+    PROXY_DE_CONFIANZA="false",
 )
 
 from fake_supabase import CLAVE, FakeSupabase

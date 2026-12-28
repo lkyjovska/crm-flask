@@ -58,7 +58,7 @@ def test_login_incorrecto(client, email, clave):
 def test_cuenta_no_autorizada(client, supabase):
     respuesta = entrar(client, "ajeno@example.com")
 
-    assert "no está autorizada" in respuesta.text
+    assert "Correo o contraseña incorrectos." in respuesta.text
     assert "access_token" not in sesion_de(client)
     assert len(supabase.revocados) == 1
 
