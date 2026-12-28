@@ -69,6 +69,27 @@ def cerrar_en_supabase(access_token):
         )
 
 
+def caduca_pronto():
+    return session.get("expira_en", 0) - time.time() < MARGEN_RENOVACION
+
+
+def token_para_salir():
+    """Supabase no anula una sesión con un token caducado: antes se renueva.
+
+    Si no se puede renovar, se intenta con el que hay.
+    """
+    if not caduca_pronto():
+        return session["access_token"]
+    try:
+        respuesta = nuevo_cliente().auth.refresh_session(session["refresh_token"])
+    except (AuthError, httpx.HTTPError) as error:
+        current_app.logger.warning(
+            "No se pudo renovar para salir: %s", tipo_original(error)
+        )
+        return session["access_token"]
+    return respuesta.session.access_token
+
+
 def login_required(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
@@ -77,7 +98,7 @@ def login_required(vista):
             siguiente = request.path if request.method == "GET" else None
             return redirect(url_for("auth.login", next=siguiente))
 
-        if session.get("expira_en", 0) - time.time() < MARGEN_RENOVACION:
+        if caduca_pronto():
             try:
                 respuesta = nuevo_cliente().auth.refresh_session(
                     session["refresh_token"]
@@ -141,9 +162,8 @@ def login():
 
 @bp.post("/logout")
 def logout():
-    token = session.get("access_token")
-    if token:
-        cerrar_en_supabase(token)
+    if "access_token" in session:
+        cerrar_en_supabase(token_para_salir())
     session.clear()
     flash("Has cerrado la sesión.")
     return redirect(url_for("auth.login"))

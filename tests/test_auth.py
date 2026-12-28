@@ -134,6 +134,37 @@ def test_logout(logueado, supabase):
     assert "access_token" not in sesion_de(logueado)
 
 
+def test_salir_con_el_token_caducado_anula_uno_renovado(logueado, supabase):
+    caducado = sesion_de(logueado)["access_token"]
+    caducar(logueado)
+
+    logueado.post("/logout")
+
+    (anulado,) = supabase.revocados
+    assert anulado != caducado
+    assert "access_token" not in sesion_de(logueado)
+
+
+@pytest.mark.parametrize(
+    "fallo",
+    [
+        AuthApiError("rate", 429, "over_request_rate_limit"),
+        AuthRetryableError("caído", 503),
+        httpx.ConnectError("sin red"),
+    ],
+)
+def test_salir_sin_poder_renovar_lo_intenta_igualmente(logueado, supabase, fallo):
+    caducado = sesion_de(logueado)["access_token"]
+    caducar(logueado)
+    supabase.fallo = fallo
+
+    respuesta = logueado.post("/logout")
+
+    assert respuesta.location == "/login"
+    assert supabase.revocados == [caducado]
+    assert "access_token" not in sesion_de(logueado)
+
+
 def test_logout_solo_por_post(logueado):
     assert logueado.get("/logout").status_code == 405
 
