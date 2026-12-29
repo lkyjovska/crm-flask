@@ -253,6 +253,17 @@ def test_el_texto_de_la_api_se_escapa(logueado, cliente, api):
     assert "<script>" not in abrir(logueado, cliente)
 
 
+def test_la_version_va_en_un_desplegable_cerrado(logueado, cliente, api):
+    caja = recuadro(abrir(logueado, cliente))
+
+    visible, desplegable = caja.split("<details>")  # sin `open`: cerrado
+    desplegable, despues = desplegable.split("</details>")
+    assert "<summary>Detalles técnicos</summary>" in desplegable
+    assert "abandono-46976f3e" in desplegable
+    assert "abandono-46976f3e" not in visible + despues
+    assert AVISO in visible
+
+
 # --- Fallos -------------------------------------------------------------------
 
 

@@ -61,7 +61,11 @@
   </ul>
   {% endif %}
   <p><strong>Recomendación:</strong> {{ riesgo.recomendacion }}</p>
-  <small>Es una estimación para ayudar. Decide siempre una persona.<br>Versión del modelo: {{ riesgo.version }}</small>
+  <small>Es una estimación para ayudar. Decide siempre una persona.</small>
+  <details>
+    <summary>Detalles técnicos</summary>
+    <small>Versión del modelo: {{ riesgo.version }}</small>
+  </details>
   {% elif riesgo.estado == "sin_visitas" %}
   <p>Aún no hay visitas para calcularlo</p>
   {% else %}

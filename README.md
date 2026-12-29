@@ -47,8 +47,8 @@ mano. Cualquier otro uso, como un modelo de predicción, debe leerlos de esa vis
 
 La ficha pregunta a una API externa (`POST {RIESGO_URL}/predecir`, con
 `Authorization: Bearer {RIESGO_TOKEN}`) y muestra el porcentaje, el nivel, los
-motivos, lo que se recomienda y la versión del modelo. Es una estimación para
-ayudar: decide siempre una persona.
+motivos y lo que se recomienda; la versión del modelo queda en el desplegable
+«Detalles técnicos». Es una estimación para ayudar: decide siempre una persona.
 
 Solo se envían ocho números: mascotas, notas y los de la vista `resumen_citas`.
 Nunca nombre, correo, teléfono ni identificador. Un cliente sin ninguna visita no

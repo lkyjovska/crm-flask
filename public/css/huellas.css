@@ -328,6 +328,11 @@ a.peligro.discreto:hover {
   color: var(--texto-suave);
 }
 
+.riesgo details {
+  margin: 0.8rem 0 0;
+  font-size: 0.85em;
+}
+
 /* El color acompaña al texto «Riesgo bajo/medio/alto», no lo sustituye. */
 .riesgo-bajo .etiqueta {
   background: var(--menta);
