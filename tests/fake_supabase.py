@@ -144,7 +144,7 @@ class FakeSupabase:
             "id": self.ultimo_id,
             "cliente_id": cliente_id,
             "mascota_id": None,
-            "fecha_hora": "2027-01-15T10:30:00",
+            "fecha_hora": "2020-01-15T10:30:00",
             "motivo": "consulta",
             "estado": "pendiente",
             "recordatorio_enviado": False,
@@ -283,7 +283,13 @@ class FakeQuery:
         return self
 
     def eq(self, columna, valor):
+        if columna == "id" and isinstance(valor, int) and valor >= 2**63:
+            raise error_api("22003")  # no cabe en bigint
         self.filtros.append(lambda fila: str(fila.get(columna)) == str(valor))
+        return self
+
+    def lte(self, columna, valor):
+        self.filtros.append(lambda fila: str(fila.get(columna)) <= str(valor))
         return self
 
     def in_(self, columna, valores):

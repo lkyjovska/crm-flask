@@ -77,9 +77,10 @@
     <div class="botones-cita">
       {% if c.estado in ("pendiente", "confirmada") %}
         {% if c.estado == "pendiente" %}{{ boton(ruta_estado, "estado", "confirmada", "Confirmada") }}{% endif %}
-        {{ boton(ruta_estado, "estado", "realizada", "Realizada") }}
+        {% set pasada = ha_pasado(c.fecha_hora) %}
+        {% if pasada %}{{ boton(ruta_estado, "estado", "realizada", "Realizada") }}{% endif %}
         {{ boton(ruta_estado, "estado", "cancelada", "Cancelar") }}
-        {{ boton(ruta_estado, "estado", "no_vino", "No vino") }}
+        {% if pasada %}{{ boton(ruta_estado, "estado", "no_vino", "No vino") }}{% endif %}
         {% if not c.recordatorio_enviado %}
           {{ boton(ruta_recordatorio, "paso", "enviado", "Recordatorio enviado") }}
         {% elif not c.contesto %}

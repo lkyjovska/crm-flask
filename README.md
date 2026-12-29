@@ -16,7 +16,8 @@ de vuelta a la entrada con un aviso.
 
 En la ficha de cada cliente se añaden citas y se marcan como confirmadas,
 realizadas, canceladas o «no vino». **Deshacer** devuelve una cita cerrada a
-pendiente. Las citas no se borran desde la app. El recordatorio se anota a mano:
+pendiente. «Realizada» y «no vino» solo se pueden marcar cuando ya ha pasado la
+fecha y hora de la cita. Las citas no se borran desde la app. El recordatorio se anota a mano:
 la app no envía nada.
 
 Si el cliente contesta a un recordatorio, pulsa «Ha contestado» **antes** de

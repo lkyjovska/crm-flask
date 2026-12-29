@@ -18,6 +18,7 @@ from crm.db import db
 from crm.forms import ESTADOS, limpiar
 from crm.forms_citas import ESTADOS_CITA, MOTIVOS, CitaForm
 from crm.forms_clientes import ClienteForm, NotaForm
+from crm.horario import ha_pasado
 
 bp = Blueprint("clientes", __name__)
 
@@ -171,6 +172,7 @@ def pintar_ficha(cliente, nota_form=None, cita_form=None):
         nombres={m["id"]: m["nombre"] for m in mascotas},
         motivos=MOTIVOS,
         estados_cita=ESTADOS_CITA,
+        ha_pasado=ha_pasado,
         form=nota_form or NotaForm(formdata=None),
         cita_form=cita_form or CitaForm(mascotas, formdata=None),
     )

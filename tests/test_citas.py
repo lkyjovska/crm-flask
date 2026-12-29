@@ -1,13 +1,18 @@
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+
+import crm.citas
+import crm.horario
 
 NADIE = "00000000-0000-4000-8000-000000000000"
 README = Path(__file__).parent.parent / "README.md"
 
 CERRADOS = ("realizada", "cancelada", "no_vino")
 ABIERTOS = ("pendiente", "confirmada")
+FUTURA = "2099-01-15T10:30:00"
 
 
 @pytest.fixture
@@ -150,6 +155,45 @@ def test_alta_no_valida(logueado, supabase, cliente, cambios):
     assert citas(supabase) == []
 
 
+def test_alta_si_el_cliente_desaparece_antes_de_guardar(
+    logueado, supabase, cliente, monkeypatch
+):
+    leer_mascotas = crm.citas.obtener_mascotas
+
+    def leer_y_dar_de_baja(cliente_id):
+        mascotas = leer_mascotas(cliente_id)
+        supabase.tablas["clientes"].clear()  # otra persona le da de baja
+        return mascotas
+
+    monkeypatch.setattr(crm.citas, "obtener_mascotas", leer_y_dar_de_baja)
+
+    respuesta = logueado.post(ruta_alta(cliente), data=formulario())
+
+    assert respuesta.status_code == 404  # la base responde 23503
+    assert citas(supabase) == []
+
+
+def test_alta_si_la_mascota_desaparece_antes_de_guardar(
+    logueado, supabase, cliente, monkeypatch
+):
+    nala = supabase.crear_fila_mascota(cliente["id"])
+    leer_mascotas = crm.citas.obtener_mascotas
+
+    def leer_y_quitar(cliente_id):
+        mascotas = leer_mascotas(cliente_id)
+        supabase.tablas["mascotas"].clear()  # otra persona la quita
+        return mascotas
+
+    monkeypatch.setattr(crm.citas, "obtener_mascotas", leer_y_quitar)
+
+    respuesta = logueado.post(
+        ruta_alta(cliente), data=formulario(**{"cita-mascota_id": str(nala["id"])})
+    )
+
+    assert respuesta.status_code == 404
+    assert citas(supabase) == []
+
+
 def test_alta_en_un_cliente_que_no_existe(logueado, supabase):
     respuesta = logueado.post(f"/clientes/{NADIE}/citas", data=formulario())
 
@@ -200,6 +244,21 @@ def test_estado_desconocido(logueado, supabase, cliente):
     assert citas(supabase)[0]["estado"] == "pendiente"
 
 
+@pytest.mark.parametrize("cita_id", [999_999, 2**63 - 1, 2**63])
+@pytest.mark.parametrize(
+    "ruta, datos",
+    [(ruta_estado, {"estado": "cancelada"}), (ruta_recordatorio, {"paso": "enviado"})],
+)
+def test_cita_que_no_existe(logueado, supabase, cliente, ruta, datos, cita_id):
+    cita = supabase.crear_fila_cita(cliente["id"])
+    antes = dict(cita)
+
+    respuesta = logueado.post(ruta(cliente, {"id": cita_id}), data=datos)
+
+    assert respuesta.status_code == 404
+    assert citas(supabase) == [antes]
+
+
 def test_cancelar_no_borra_nada(logueado, supabase, cliente):
     cita = supabase.crear_fila_cita(cliente["id"])
 
@@ -242,6 +301,72 @@ def test_botones_segun_el_estado(logueado, supabase, cliente, estado, esperados)
     supabase.crear_fila_cita(cliente["id"], estado=estado)
 
     assert botones(logueado.get(ficha(cliente)).text) == esperados
+
+
+# --- Citas que aún no han llegado ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "estado, esperados",
+    [
+        ("pendiente", ["Confirmada", "Cancelar"]),
+        ("confirmada", ["Cancelar"]),
+    ],
+)
+def test_una_cita_futura_no_ofrece_realizada_ni_no_vino(
+    logueado, supabase, cliente, estado, esperados
+):
+    supabase.crear_fila_cita(cliente["id"], estado=estado, fecha_hora=FUTURA)
+
+    assert botones(logueado.get(ficha(cliente)).text) == esperados
+
+
+@pytest.mark.parametrize("antes", ABIERTOS)
+@pytest.mark.parametrize("despues", ["realizada", "no_vino"])
+def test_el_servidor_rechaza_cerrar_una_cita_futura(
+    logueado, supabase, cliente, antes, despues
+):
+    cita = supabase.crear_fila_cita(cliente["id"], estado=antes, fecha_hora=FUTURA)
+
+    respuesta = logueado.post(
+        ruta_estado(cliente, cita), data={"estado": despues}, follow_redirects=True
+    )
+
+    assert "todavía no ha llegado" in respuesta.text
+    assert citas(supabase)[0]["estado"] == antes
+
+
+def test_una_cita_futura_se_puede_cancelar(logueado, supabase, cliente):
+    cita = supabase.crear_fila_cita(cliente["id"], fecha_hora=FUTURA)
+
+    logueado.post(ruta_estado(cliente, cita), data={"estado": "cancelada"})
+
+    assert citas(supabase)[0]["estado"] == "cancelada"
+
+
+# En julio España va dos horas por delante de UTC: son las 12:00.
+@pytest.mark.parametrize(
+    "fecha_hora, pasada",
+    [("2026-07-01T11:59:00", True), ("2026-07-01T12:01:00", False)],
+)
+def test_la_fecha_se_compara_con_la_hora_de_espana(
+    logueado, supabase, cliente, monkeypatch, fecha_hora, pasada
+):
+    class RelojParado(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            instante = datetime(2026, 7, 1, 10, 0, tzinfo=UTC)
+            # Sin zona se comporta como un servidor en UTC, igual que Vercel.
+            if tz is None:
+                return instante.replace(tzinfo=None)
+            return instante.astimezone(tz)
+
+    monkeypatch.setattr(crm.horario, "datetime", RelojParado)
+    cita = supabase.crear_fila_cita(cliente["id"], fecha_hora=fecha_hora)
+
+    assert ("Realizada" in botones(logueado.get(ficha(cliente)).text)) is pasada
+    logueado.post(ruta_estado(cliente, cita), data={"estado": "realizada"})
+    assert (citas(supabase)[0]["estado"] == "realizada") is pasada
 
 
 # --- Recordatorio -------------------------------------------------------------
@@ -359,14 +484,31 @@ def test_solo_por_post(logueado, supabase, cliente):
         assert logueado.get(ruta).status_code == 405
 
 
+@pytest.mark.parametrize(
+    "ruta, datos",
+    [
+        (
+            ruta_alta,
+            formulario(**{"cita-motivo": "pregunta_precio"}),
+        ),
+        (ruta_estado, {"estado": "cancelada"}),
+        (ruta_recordatorio, {"paso": "contesto"}),
+    ],
+    ids=["alta", "estado", "recordatorio"],
+)
 def test_los_cambios_no_dejan_datos_en_los_registros(
-    logueado, supabase, cliente, caplog
+    logueado, supabase, cliente, caplog, ruta, datos
 ):
+    cita = supabase.crear_fila_cita(cliente["id"], recordatorio_enviado=True)
+    destino = ruta(cliente) if ruta is ruta_alta else ruta(cliente, cita)
     caplog.set_level(logging.DEBUG)
 
-    logueado.post(ruta_alta(cliente), data=formulario())
+    respuesta = logueado.post(destino, data=datos)
 
-    assert "Lucía" not in caplog.text
+    assert respuesta.status_code == 302  # la petición ha llegado a guardar
+    # Lo que viaja en la petición: el cliente en la dirección y lo del formulario.
+    for dato in (cliente["id"], *filter(None, datos.values())):
+        assert dato not in caplog.text
 
 
 # --- Definiciones ---------------------------------------------------------------
