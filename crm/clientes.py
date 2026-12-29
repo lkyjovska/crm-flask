@@ -16,7 +16,9 @@ from postgrest.exceptions import APIError
 from crm.auth import login_required
 from crm.db import db
 from crm.forms import ESTADOS, limpiar
+from crm.forms_citas import ESTADOS_CITA, MOTIVOS, CitaForm
 from crm.forms_clientes import ClienteForm, NotaForm
+from crm.horario import ha_pasado
 
 bp = Blueprint("clientes", __name__)
 
@@ -128,6 +130,54 @@ def fecha(valor):
     return datetime.fromisoformat(valor).strftime("%d/%m/%Y")
 
 
+@bp.app_template_filter("fecha_hora")
+def fecha_hora(valor):
+    """De la fecha de una cita (hora de la clínica) a dd/mm/aaaa hh:mm."""
+    return datetime.fromisoformat(valor).strftime("%d/%m/%Y %H:%M")
+
+
+def obtener_mascotas(cliente_id):
+    return (
+        db().table("mascotas").select("*").eq("cliente_id", str(cliente_id))
+        .order("nombre").execute().data
+    )
+
+
+def pintar_ficha(cliente, nota_form=None, cita_form=None):
+    """La ficha completa. Recibe el formulario que se haya enviado con errores."""
+    cliente_id = cliente["id"]
+    notas = (
+        db().table("notas").select("*").eq("cliente_id", cliente_id)
+        .order("creado_en", desc=True).order("id", desc=True)
+        .execute().data
+    )
+    mascotas = obtener_mascotas(cliente_id)
+    citas = (
+        db().table("citas").select("*").eq("cliente_id", cliente_id)
+        .order("fecha_hora", desc=True).order("id", desc=True)
+        .execute().data
+    )
+    # Vista definida en supabase/citas.sql.
+    resumen_citas = (
+        db().table("resumen_citas").select("*").eq("cliente_id", cliente_id)
+        .limit(1).execute().data
+    )
+    return render_template(
+        "detalle.html",
+        cliente=cliente,
+        mascotas=mascotas,
+        notas=notas,
+        citas=citas,
+        resumen_citas=resumen_citas[0] if resumen_citas else None,
+        nombres={m["id"]: m["nombre"] for m in mascotas},
+        motivos=MOTIVOS,
+        estados_cita=ESTADOS_CITA,
+        ha_pasado=ha_pasado,
+        form=nota_form or NotaForm(formdata=None),
+        cita_form=cita_form or CitaForm(mascotas, formdata=None),
+    )
+
+
 @bp.route("/clientes/<uuid:cliente_id>", methods=["GET", "POST"])
 @login_required
 def ficha(cliente_id):
@@ -144,18 +194,7 @@ def ficha(cliente_id):
         flash("Nota añadida.")
         return redirect(url_for("clientes.ficha", cliente_id=cliente_id))
 
-    notas = (
-        db().table("notas").select("*").eq("cliente_id", str(cliente_id))
-        .order("creado_en", desc=True).order("id", desc=True)
-        .execute().data
-    )
-    mascotas = (
-        db().table("mascotas").select("*").eq("cliente_id", str(cliente_id))
-        .order("nombre").execute().data
-    )
-    return render_template(
-        "detalle.html", cliente=cliente, mascotas=mascotas, notas=notas, form=form
-    )
+    return pintar_ficha(cliente, nota_form=form)
 
 
 @bp.route("/clientes/nuevo", methods=["GET", "POST"])

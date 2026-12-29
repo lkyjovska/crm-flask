@@ -296,6 +296,71 @@ a.peligro.discreto:hover {
   justify-content: flex-start;
 }
 
+/* ---------- Citas en la ficha ---------- */
+/* Con .datos delante: si no, su margin: 0 anula este margen. */
+.datos.resumen-citas {
+  /* Lo que separa dos citas: el gap de .citas más el margen que Pico da a cada li. */
+  margin-bottom: calc(0.8rem + var(--pico-typography-spacing-vertical) * 0.25);
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--menta);
+  border-radius: 0.8rem;
+  background: var(--blanco);
+}
+
+.citas {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0;
+}
+
+.citas li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  list-style: none;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--menta);
+  border-radius: 0.8rem;
+  background: var(--blanco);
+  overflow-wrap: anywhere;
+}
+
+.cita-datos,
+.botones-cita {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.botones-cita form {
+  margin: 0;
+}
+
+.botones-cita button {
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9em;
+}
+
+.etiqueta-cita-pendiente {
+  background: var(--amarillo);
+  color: var(--amarillo-texto);
+}
+
+.etiqueta-cita-confirmada,
+.etiqueta-cita-realizada {
+  background: var(--menta);
+  color: var(--menta-texto);
+}
+
+.etiqueta-cita-cancelada,
+.etiqueta-cita-no_vino {
+  background: var(--rosa);
+  color: var(--rosa-texto);
+}
+
 /* ---------- Tablas ---------- */
 table {
   background: var(--blanco);

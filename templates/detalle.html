@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 {% from "_campos.html" import campo, correo, etiqueta %}
+
+{# Un botón que envía un solo dato por POST, con su token CSRF. #}
+{% macro boton(ruta, nombre, valor, texto) %}
+<form method="post" action="{{ ruta }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" name="{{ nombre }}" value="{{ valor }}" class="outline">{{ texto }}</button>
+</form>
+{% endmacro %}
 {% block titulo %}{{ cliente.nombre }}{% endblock %}
 {% block contenido %}
 <p><a href="{{ url_for('clientes.lista') }}">← Clientes</a></p>
@@ -39,6 +47,64 @@
 <p>Este cliente no tiene mascotas.</p>
 {% endif %}
 <p><a href="{{ url_for('mascotas.alta', cliente_id=cliente.id) }}" role="button">Añadir mascota</a></p>
+
+<h2>Citas</h2>
+{% if resumen_citas %}
+<dl class="datos resumen-citas">
+  <dt>Visitas del último año</dt><dd>{{ resumen_citas.visitas_ultimo_anio }}</dd>
+  <dt>Visitas del año anterior</dt><dd>{{ resumen_citas.visitas_anio_anterior }}</dd>
+  <dt>Días desde la última visita</dt><dd>{{ "—" if resumen_citas.dias_sin_venir is none else resumen_citas.dias_sin_venir }}</dd>
+  <dt>Canceladas</dt><dd>{{ resumen_citas.canceladas }}</dd>
+  <dt>Faltas sin avisar</dt><dd>{{ resumen_citas.faltas_sin_avisar }}</dd>
+  <dt>Recordatorios sin confirmar</dt><dd>{{ resumen_citas.recordatorios_sin_confirmar }}</dd>
+</dl>
+{% endif %}
+
+{% if citas %}
+<ul class="citas">
+  {% for c in citas %}
+  {% set ruta_estado = url_for('citas.estado', cliente_id=cliente.id, cita_id=c.id) %}
+  {% set ruta_recordatorio = url_for('citas.recordatorio', cliente_id=cliente.id, cita_id=c.id) %}
+  <li>
+    <div class="cita-datos">
+      <strong><time datetime="{{ c.fecha_hora }}">{{ c.fecha_hora | fecha_hora }}</time></strong>
+      <span class="etiqueta etiqueta-cita-{{ c.estado }}">{{ estados_cita[c.estado] }}</span>
+    </div>
+    <span>{{ motivos[c.motivo] }}{% if c.mascota_id in nombres %} · {{ nombres[c.mascota_id] }}{% endif %}</span>
+    {% if c.recordatorio_enviado %}
+    <small>Recordatorio enviado: {{ "ha contestado" if c.contesto else "sin contestar" }}</small>
+    {% endif %}
+    <div class="botones-cita">
+      {% if c.estado in ("pendiente", "confirmada") %}
+        {% if c.estado == "pendiente" %}{{ boton(ruta_estado, "estado", "confirmada", "Confirmada") }}{% endif %}
+        {% set pasada = ha_pasado(c.fecha_hora) %}
+        {% if pasada %}{{ boton(ruta_estado, "estado", "realizada", "Realizada") }}{% endif %}
+        {{ boton(ruta_estado, "estado", "cancelada", "Cancelar") }}
+        {% if pasada %}{{ boton(ruta_estado, "estado", "no_vino", "No vino") }}{% endif %}
+        {% if not c.recordatorio_enviado %}
+          {{ boton(ruta_recordatorio, "paso", "enviado", "Recordatorio enviado") }}
+        {% elif not c.contesto %}
+          {{ boton(ruta_recordatorio, "paso", "contesto", "Ha contestado") }}
+        {% endif %}
+      {% else %}
+        {{ boton(ruta_estado, "estado", "pendiente", "Deshacer") }}
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Este cliente no tiene citas.</p>
+{% endif %}
+
+<h3>Nueva cita</h3>
+<form method="post" action="{{ url_for('citas.alta', cliente_id=cliente.id) }}" novalidate>
+  {{ cita_form.csrf_token }}
+  {{ campo(cita_form.fecha_hora) }}
+  {{ campo(cita_form.motivo) }}
+  {{ campo(cita_form.mascota_id) }}
+  {{ cita_form.enviar() }}
+</form>
 
 <h2>Notas</h2>
 <form method="post" novalidate>

@@ -4,13 +4,44 @@ CRM con Flask 3, Supabase y Vercel. **Proyecto educativo: la clínica es fictici
 todos los datos son inventados.**
 
 Permite entrar con usuario y contraseña, listar y buscar clientes, darlos de alta,
-editarlos y darlos de baja, y añadir notas y mascotas a cada uno. El buscador
+editarlos y darlos de baja, y añadir notas, mascotas y citas a cada uno. El buscador
 también encuentra clientes por el nombre de sus mascotas, y un panel muestra las
 cifras de clientes, activos, leads, mascotas y notas.
 
 Si el formulario de entrada se envía dos veces (un doble toque en el móvil), el
 segundo envío se rechaza por CSRF y la app lleva a la lista si ya hay sesión, o
 de vuelta a la entrada con un aviso.
+
+## Citas
+
+En la ficha de cada cliente se añaden citas y se marcan como confirmadas,
+realizadas, canceladas o «no vino». **Deshacer** devuelve una cita cerrada a
+pendiente. «Realizada» y «no vino» solo se pueden marcar cuando ya ha pasado la
+fecha y hora de la cita. Las citas no se borran desde la app. El recordatorio se anota a mano:
+la app no envía nada.
+
+Si el cliente contesta a un recordatorio, pulsa «Ha contestado» **antes** de
+cancelar; si no, la cancelación cuenta como recordatorio sin confirmar.
+
+### Definición de los números
+
+Los calcula la vista `resumen_citas` (`supabase/citas.sql`); nadie los escribe a
+mano. Cualquier otro uso, como un modelo de predicción, debe leerlos de esa vista.
+
+| Número | Columna | Cómo se cuenta |
+|---|---|---|
+| Visitas del último año | `visitas_ultimo_anio` | Citas `realizada`, con fecha ya pasada, de los últimos 12 meses y motivo distinto de `pregunta_precio` |
+| Visitas del año anterior | `visitas_anio_anterior` | Lo mismo, entre hace 24 y hace 12 meses |
+| Días desde la última visita | `dias_sin_venir` | Días naturales desde la última visita (mismas reglas, sin límite de años). Vacío si no hay ninguna |
+| Canceladas | `canceladas` | Citas `cancelada` de los últimos 12 meses, salvo las que tienen recordatorio enviado y sin contestar |
+| Faltas sin avisar | `faltas_sin_avisar` | Citas `no_vino` de los últimos 12 meses |
+| Recordatorios sin confirmar | `recordatorios_sin_confirmar` | Citas de los últimos 12 meses con recordatorio enviado y sin contestar que estén `cancelada`, `no_vino`, o abiertas (`pendiente` o `confirmada`) con la fecha ya pasada |
+
+- «Los últimos 12 meses» mira la **fecha de la cita**, no la del cambio de estado.
+  Incluye las citas futuras ya canceladas.
+- Una cita futura que sigue abierta no cuenta como sin confirmar.
+- Una cita `no_vino` sin contestar cuenta en faltas y en sin confirmar.
+- Las horas son las de España (`Europe/Madrid`).
 
 ## Seguridad: login y Row Level Security
 
@@ -59,12 +90,18 @@ local los sirve Flask en las mismas rutas.
      repetir.
    - `supabase/pruebas_rls_mascotas.sql`: debe devolver
      `Pruebas RLS de mascotas superadas`; también termina en `rollback`.
+   - `supabase/citas.sql` (**obligatorio**): tabla de citas, permisos y vista
+     `resumen_citas`. Se puede repetir.
+   - `supabase/pruebas_rls_citas.sql`: comprueba permisos y definiciones; debe
+     devolver `Pruebas de citas superadas`; también termina en `rollback`.
+   - `supabase/citas_demo.sql` (opcional): citas inventadas, con fechas relativas
+     al día en que se ejecuta.
    - `supabase/limite_login.sql`: contador del límite de login. Se puede repetir.
    - `supabase/pruebas_limite_login.sql`: debe devolver
      `Pruebas del límite de login superadas`; también termina en `rollback`.
 
-   Al actualizar una instalación anterior, ejecuta `mascotas.sql` **antes** de
-   desplegar: sin la tabla, la lista de clientes da error.
+   Al actualizar una instalación anterior, ejecuta `mascotas.sql` y `citas.sql`
+   **antes** de desplegar: sin ellos, la lista y la ficha de clientes dan error.
 3. En Authentication, **desactiva el registro público**.
 4. En Authentication > Users, crea cada usuario del equipo.
 5. Autoriza a cada uno, cambiando el nombre y el correo:
@@ -153,6 +190,8 @@ crm/auth.py              login, logout y renovación de la sesión
 crm/clientes.py          clientes y notas
 crm/mascotas.py          mascotas de cada cliente
 crm/forms_mascotas.py    formulario de mascotas
+crm/citas.py             citas de cada cliente
+crm/forms_citas.py       formulario de citas
 crm/forms.py             formulario de login
 crm/forms_clientes.py    formularios de clientes y notas
 templates/               plantillas Jinja con Pico.css
