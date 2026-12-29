@@ -56,7 +56,10 @@ se consulta. Si la API falla, tarda más de 2 segundos, responde algo que no se
 entiende o faltan las variables, la ficha se abre igual con «Riesgo no disponible
 ahora» y en el registro queda solo el tipo de fallo.
 
-Usa una dirección `https://`: por `http://` la clave viaja sin cifrar.
+La dirección tiene que ser `https://`, porque por `http://` la clave viaja sin
+cifrar. `http://` solo se admite con `localhost` y `127.0.0.1`; con cualquier otra
+dirección no se envía nada. Cuando la ficha se repinta porque un formulario tiene
+errores, no se consulta la API ni sale el recuadro.
 
 ## Seguridad: login y Row Level Security
 
@@ -142,7 +145,8 @@ Para retirar el acceso a alguien, borra su fila de `personal`.
 
 En Docker, `compose.yaml` pasa estas variables al contenedor junto con las demás.
 Dentro del contenedor, `localhost` es el propio contenedor: si la API corre en tu
-equipo, usa `host.docker.internal` en `RIESGO_URL`.
+equipo, el contenedor solo puede llegar a ella si la API ofrece `https://`
+(`host.docker.internal` por `http://` no está permitido).
 
 La app no arranca si falta una obligatoria, si la clave no es la publishable o si
 `FLASK_SECRET_KEY` tiene menos de 32 caracteres.

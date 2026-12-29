@@ -7,6 +7,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import httpx
 import pytest
 
 from crm.config import cargar_config
@@ -385,6 +386,84 @@ def test_datos_imposibles_en_la_vista(logueado, supabase, cliente, api, caplog):
     caplog.set_level(logging.DEBUG)
 
     assert NO_DISPONIBLE in recuadro(abrir(logueado, cliente))
+    assert api.peticiones == []
+
+
+# --- Solo https, salvo en este mismo equipo -----------------------------------
+
+
+@pytest.fixture
+def envios(monkeypatch):
+    """Lo que se intenta enviar, sin salir a la red."""
+    hechos = []
+
+    def stream(metodo, url, **opciones):
+        hechos.append({"url": url, **opciones})
+        raise httpx.ConnectError("sin red")
+
+    monkeypatch.setattr(httpx, "stream", stream)
+    return hechos
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://riesgo.example",
+        "HTTP://riesgo.example",
+        "http://192.168.1.10:8000",
+        "http://host.docker.internal:8000",
+        "http://0.0.0.0:8000",
+        "http://[::1]:8000",
+        "http://127.0.0.2:8000",
+        "http://localhost.example",
+        "http://127.0.0.1.example",
+        "http://127.0.0.1@riesgo.example",
+        "http://localhost:80@riesgo.example",
+        "riesgo.example",
+    ],
+)
+def test_una_url_sin_https_no_recibe_la_clave(
+    app, logueado, cliente, envios, caplog, url
+):
+    app.config.update(RIESGO_URL=url, RIESGO_TOKEN=TOKEN)
+
+    aviso = comprobar_fallo(logueado, cliente, caplog)
+
+    assert envios == []  # ni la clave ni los números
+    assert aviso == "Riesgo no disponible: dirección no permitida"
+    assert "riesgo.example" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://riesgo.example",
+        "HTTPS://riesgo.example",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
+)
+def test_direcciones_permitidas(app, logueado, cliente, envios, url):
+    app.config.update(RIESGO_URL=url, RIESGO_TOKEN=TOKEN)
+
+    abrir(logueado, cliente)
+
+    [envio] = envios
+    assert envio["headers"] == {"Authorization": f"Bearer {TOKEN}"}
+    # Por http no se pasa por ningún proxy, que vería la clave.
+    assert envio["trust_env"] is url.lower().startswith("https:")
+
+
+# --- Formularios con errores --------------------------------------------------
+
+
+@pytest.mark.parametrize("ruta", ["", "/citas"], ids=["nota", "cita"])
+def test_con_errores_en_un_formulario_no_hay_riesgo(logueado, cliente, api, ruta):
+    respuesta = logueado.post(ficha(cliente) + ruta, data={})
+
+    assert respuesta.status_code == 200
+    assert "<h2>Notas</h2>" in respuesta.text  # es la ficha repintada
+    assert "Riesgo" not in respuesta.text
     assert api.peticiones == []
 
 

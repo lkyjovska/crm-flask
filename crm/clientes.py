@@ -147,6 +147,7 @@ def obtener_mascotas(cliente_id):
 def pintar_ficha(cliente, nota_form=None, cita_form=None):
     """La ficha completa. Recibe el formulario que se haya enviado con errores."""
     cliente_id = cliente["id"]
+    con_errores = any(f is not None and f.errors for f in (nota_form, cita_form))
     notas = (
         db().table("notas").select("*").eq("cliente_id", cliente_id)
         .order("creado_en", desc=True).order("id", desc=True)
@@ -166,7 +167,10 @@ def pintar_ficha(cliente, nota_form=None, cita_form=None):
     resumen_citas = resumen_citas[0] if resumen_citas else None
     return render_template(
         "detalle.html",
-        riesgo=riesgo_de_abandono(resumen_citas, len(mascotas), len(notas)),
+        # Al repintar con errores no se consulta la API ni sale el recuadro.
+        riesgo=None
+        if con_errores
+        else riesgo_de_abandono(resumen_citas, len(mascotas), len(notas)),
         cliente=cliente,
         mascotas=mascotas,
         notas=notas,

@@ -21,6 +21,8 @@ RECOMENDACIONES = {
     "medio": "Enviar un mensaje.",
     "alto": "Llamar por teléfono.",
 }
+# Únicos equipos a los que se puede llamar por http://, sin cifrar.
+ESTE_EQUIPO = ("localhost", "127.0.0.1")
 # Nombre que espera la API -> columna de la vista `resumen_citas`.
 DE_LA_VISTA = {
     "visitas_ultimo_anio": "visitas_ultimo_anio",
@@ -85,6 +87,11 @@ def consultar(url, token, datos):
 
 
 def pedir_prediccion(url, token, datos):
+    # Se analiza con httpx, que es quien envía: así los dos ven el mismo equipo.
+    destino = httpx.URL(url)
+    local = destino.scheme == "http" and destino.host in ESTE_EQUIPO
+    if destino.scheme != "https" and not local:
+        raise FalloDeRiesgo("dirección no permitida")
     limite = time.monotonic() + ESPERA
     with httpx.stream(
         "POST",
@@ -92,6 +99,7 @@ def pedir_prediccion(url, token, datos):
         headers={"Authorization": f"Bearer {token}"},
         json=datos,
         timeout=ESPERA,
+        trust_env=not local,  # un proxy del entorno vería la clave sin cifrar
     ) as respuesta:  # no sigue redirecciones: la clave no viaja a otro sitio
         if respuesta.status_code != 200:
             raise FalloDeRiesgo(f"respuesta HTTP {respuesta.status_code}")
