@@ -19,6 +19,7 @@ from crm.forms import ESTADOS, limpiar
 from crm.forms_citas import ESTADOS_CITA, MOTIVOS, CitaForm
 from crm.forms_clientes import ClienteForm, NotaForm
 from crm.horario import ha_pasado
+from crm.riesgo import riesgo_de_abandono
 
 bp = Blueprint("clientes", __name__)
 
@@ -146,6 +147,7 @@ def obtener_mascotas(cliente_id):
 def pintar_ficha(cliente, nota_form=None, cita_form=None):
     """La ficha completa. Recibe el formulario que se haya enviado con errores."""
     cliente_id = cliente["id"]
+    con_errores = any(f is not None and f.errors for f in (nota_form, cita_form))
     notas = (
         db().table("notas").select("*").eq("cliente_id", cliente_id)
         .order("creado_en", desc=True).order("id", desc=True)
@@ -162,13 +164,18 @@ def pintar_ficha(cliente, nota_form=None, cita_form=None):
         db().table("resumen_citas").select("*").eq("cliente_id", cliente_id)
         .limit(1).execute().data
     )
+    resumen_citas = resumen_citas[0] if resumen_citas else None
     return render_template(
         "detalle.html",
+        # Al repintar con errores no se consulta la API ni sale el recuadro.
+        riesgo=None
+        if con_errores
+        else riesgo_de_abandono(resumen_citas, len(mascotas), len(notas)),
         cliente=cliente,
         mascotas=mascotas,
         notas=notas,
         citas=citas,
-        resumen_citas=resumen_citas[0] if resumen_citas else None,
+        resumen_citas=resumen_citas,
         nombres={m["id"]: m["nombre"] for m in mascotas},
         motivos=MOTIVOS,
         estados_cita=ESTADOS_CITA,

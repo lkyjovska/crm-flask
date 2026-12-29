@@ -296,6 +296,67 @@ a.peligro.discreto:hover {
   justify-content: flex-start;
 }
 
+/* ---------- Riesgo de abandono ---------- */
+.riesgo {
+  padding: 1rem;
+  border: 2px solid var(--menta);
+  border-top-width: 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--blanco);
+  overflow-wrap: anywhere;
+}
+
+.riesgo h2 {
+  font-size: 1.3rem;
+}
+
+.riesgo-cifra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.riesgo-cifra strong {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.riesgo small {
+  display: block;
+  color: var(--texto-suave);
+}
+
+.riesgo details {
+  margin: 0.8rem 0 0;
+  font-size: 0.85em;
+}
+
+/* El color acompaña al texto «Riesgo bajo/medio/alto», no lo sustituye. */
+.riesgo-bajo .etiqueta {
+  background: var(--menta);
+  color: var(--menta-texto);
+}
+
+.riesgo-medio {
+  border-color: var(--amarillo);
+}
+
+.riesgo-medio .etiqueta {
+  background: var(--amarillo);
+  color: var(--amarillo-texto);
+}
+
+.riesgo-alto {
+  border-color: var(--frambuesa);
+}
+
+.riesgo-alto .etiqueta {
+  background: var(--rosa);
+  color: var(--rosa-texto);
+}
+
 /* ---------- Citas en la ficha ---------- */
 /* Con .datos delante: si no, su margin: 0 anula este margen. */
 .datos.resumen-citas {
