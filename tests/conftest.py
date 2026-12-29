@@ -10,6 +10,8 @@ os.environ.update(
     FLASK_SECRET_KEY="prueba-prueba-prueba-prueba-prueba",
     COOKIE_SECURE="true",
     PROXY_DE_CONFIANZA="false",
+    RIESGO_URL="",  # ningún test llama a la API de riesgo de verdad
+    RIESGO_TOKEN="",
 )
 
 from fake_supabase import CLAVE, FakeSupabase

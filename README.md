@@ -43,6 +43,21 @@ mano. Cualquier otro uso, como un modelo de predicción, debe leerlos de esa vis
 - Una cita `no_vino` sin contestar cuenta en faltas y en sin confirmar.
 - Las horas son las de España (`Europe/Madrid`).
 
+## Riesgo de abandono
+
+La ficha pregunta a una API externa (`POST {RIESGO_URL}/predecir`, con
+`Authorization: Bearer {RIESGO_TOKEN}`) y muestra el porcentaje, el nivel, los
+motivos, lo que se recomienda y la versión del modelo. Es una estimación para
+ayudar: decide siempre una persona.
+
+Solo se envían ocho números: mascotas, notas y los de la vista `resumen_citas`.
+Nunca nombre, correo, teléfono ni identificador. Un cliente sin ninguna visita no
+se consulta. Si la API falla, tarda más de 2 segundos, responde algo que no se
+entiende o faltan las variables, la ficha se abre igual con «Riesgo no disponible
+ahora» y en el registro queda solo el tipo de fallo.
+
+Usa una dirección `https://`: por `http://` la clave viaja sin cifrar.
+
 ## Seguridad: login y Row Level Security
 
 La app solo usa la clave **publishable**, que identifica el proyecto pero no a
@@ -122,6 +137,12 @@ Para retirar el acceso a alguien, borra su fila de `personal`.
 | `FLASK_SECRET_KEY` | Sí | Cadena aleatoria para firmar la sesión, de 32 caracteres o más |
 | `COOKIE_SECURE` | No | `true` por defecto. `false` solo en local por HTTP |
 | `PROXY_DE_CONFIANZA` | No | `true` solo en Docker detrás de Caddy, para leer la IP de `X-Forwarded-For`. En Vercel no hace falta |
+| `RIESGO_URL` | No | Dirección de la API de riesgo de abandono, sin `/predecir` |
+| `RIESGO_TOKEN` | No | Clave de esa API. Sin las dos, la ficha dice «Riesgo no disponible ahora» |
+
+En Docker, `compose.yaml` pasa estas variables al contenedor junto con las demás.
+Dentro del contenedor, `localhost` es el propio contenedor: si la API corre en tu
+equipo, usa `host.docker.internal` en `RIESGO_URL`.
 
 La app no arranca si falta una obligatoria, si la clave no es la publishable o si
 `FLASK_SECRET_KEY` tiene menos de 32 caracteres.
@@ -174,7 +195,8 @@ El simulado **no prueba las políticas RLS**; para eso está
 1. Importa el repositorio en Vercel. Detecta Flask a partir de `requirements.txt`
    y usa `app` de `app.py`.
 2. En Settings > Environment Variables, añade `SUPABASE_URL`, `SUPABASE_KEY` y
-   `FLASK_SECRET_KEY`. No definas `COOKIE_SECURE`.
+   `FLASK_SECRET_KEY`. Para ver el riesgo de abandono, añade también `RIESGO_URL`
+   y `RIESGO_TOKEN`. No definas `COOKIE_SECURE`.
 3. Despliega y comprueba `/salud` y el login.
 
 La versión de Python la fija `.python-version` (3.12). En local se ha probado con
@@ -192,6 +214,7 @@ crm/mascotas.py          mascotas de cada cliente
 crm/forms_mascotas.py    formulario de mascotas
 crm/citas.py             citas de cada cliente
 crm/forms_citas.py       formulario de citas
+crm/riesgo.py            consulta a la API de riesgo de abandono
 crm/forms.py             formulario de login
 crm/forms_clientes.py    formularios de clientes y notas
 templates/               plantillas Jinja con Pico.css

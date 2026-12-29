@@ -48,6 +48,27 @@
 {% endif %}
 <p><a href="{{ url_for('mascotas.alta', cliente_id=cliente.id) }}" role="button">Añadir mascota</a></p>
 
+<section class="riesgo{% if riesgo.estado == 'calculado' %} riesgo-{{ riesgo.nivel }}{% endif %}" aria-labelledby="titulo-riesgo">
+  <h2 id="titulo-riesgo">Riesgo de abandono</h2>
+  {% if riesgo.estado == "calculado" %}
+  <p class="riesgo-cifra">
+    <strong>{{ riesgo.porcentaje }} %</strong>
+    <span class="etiqueta">Riesgo {{ riesgo.nivel }}</span>
+  </p>
+  {% if riesgo.motivos %}
+  <ul>
+    {% for motivo in riesgo.motivos %}<li>{{ motivo }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p><strong>Recomendación:</strong> {{ riesgo.recomendacion }}</p>
+  <small>Es una estimación para ayudar. Decide siempre una persona.<br>Versión del modelo: {{ riesgo.version }}</small>
+  {% elif riesgo.estado == "sin_visitas" %}
+  <p>Aún no hay visitas para calcularlo</p>
+  {% else %}
+  <p>Riesgo no disponible ahora</p>
+  {% endif %}
+</section>
+
 <h2>Citas</h2>
 {% if resumen_citas %}
 <dl class="datos resumen-citas">

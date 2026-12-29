@@ -51,6 +51,9 @@ def cargar_config(entorno=None):
         "SUPABASE_URL": valores["SUPABASE_URL"],
         "SUPABASE_KEY": valores["SUPABASE_KEY"],
         "SECRET_KEY": valores["FLASK_SECRET_KEY"],
+        # Opcionales: sin ellas la ficha dice que el riesgo no está disponible.
+        "RIESGO_URL": entorno.get("RIESGO_URL", "").strip(),
+        "RIESGO_TOKEN": entorno.get("RIESGO_TOKEN", "").strip(),
         "SESSION_COOKIE_SECURE": cookie_segura not in ("false", "0", "no"),
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
