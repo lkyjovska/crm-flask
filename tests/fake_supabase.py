@@ -32,6 +32,8 @@ COLUMNAS_ESCRIBIBLES = {
     ("mascotas", "insert"): {"cliente_id", "nombre", "especie", "raza"},
     ("mascotas", "update"): {"nombre", "especie", "raza"},
     ("mascotas", "delete"): set(),
+    ("citas", "insert"): {"cliente_id", "mascota_id", "fecha_hora", "motivo"},
+    ("citas", "update"): {"estado", "recordatorio_enviado", "contesto"},
 }
 
 
@@ -56,7 +58,15 @@ class FakeSupabase:
         self.tokens = {}
         self.refrescos = {}
         self.revocados = []
-        self.tablas = {"personal": [], "clientes": [], "notas": [], "mascotas": []}
+        self.tablas = {
+            "personal": [],
+            "clientes": [],
+            "notas": [],
+            "mascotas": [],
+            "citas": [],
+            # Vista de supabase/citas.sql: aquí no se calcula, la fija cada test.
+            "resumen_citas": [],
+        }
         self.ultimo_id = 0
         self.clientes_creados = []
         self.fallo = None
@@ -126,6 +136,36 @@ class FakeSupabase:
             **campos,
         }
         self.tablas["mascotas"].append(fila)
+        return fila
+
+    def crear_fila_cita(self, cliente_id, **campos):
+        self.ultimo_id += 1
+        fila = {
+            "id": self.ultimo_id,
+            "cliente_id": cliente_id,
+            "mascota_id": None,
+            "fecha_hora": "2027-01-15T10:30:00",
+            "motivo": "consulta",
+            "estado": "pendiente",
+            "recordatorio_enviado": False,
+            "contesto": False,
+            **campos,
+        }
+        self.tablas["citas"].append(fila)
+        return fila
+
+    def crear_resumen(self, cliente_id, **campos):
+        fila = {
+            "cliente_id": cliente_id,
+            "visitas_ultimo_anio": 0,
+            "visitas_anio_anterior": 0,
+            "dias_sin_venir": None,
+            "canceladas": 0,
+            "faltas_sin_avisar": 0,
+            "recordatorios_sin_confirmar": 0,
+            **campos,
+        }
+        self.tablas["resumen_citas"].append(fila)
         return fila
 
     def factory(self, url, key, options=None):
@@ -246,6 +286,11 @@ class FakeQuery:
         self.filtros.append(lambda fila: str(fila.get(columna)) == str(valor))
         return self
 
+    def in_(self, columna, valores):
+        admitidos = {str(v) for v in valores}
+        self.filtros.append(lambda fila: str(fila.get(columna)) in admitidos)
+        return self
+
     def or_(self, filtro):
         condiciones, posicion = [], 0
         while posicion < len(filtro):
@@ -346,10 +391,18 @@ class FakeQuery:
                 raise error_api("23505")
 
     def _insertar(self):
-        if self.tabla in ("notas", "mascotas"):
+        if self.tabla in ("notas", "mascotas", "citas"):
             clientes = self.servidor.tablas["clientes"]
             if all(c["id"] != self.cambios["cliente_id"] for c in clientes):
                 raise error_api("23503")
+        if self.tabla == "citas":
+            mascota_id = self.cambios.get("mascota_id")
+            if mascota_id is not None and not any(
+                m["id"] == mascota_id and m["cliente_id"] == self.cambios["cliente_id"]
+                for m in self.servidor.tablas["mascotas"]
+            ):
+                raise error_api("23503")
+            return self.servidor.crear_fila_cita(**self.cambios)
         if self.tabla == "mascotas":
             return self.servidor.crear_fila_mascota(**self.cambios)
         if self.tabla == "notas":
@@ -369,5 +422,9 @@ class FakeQuery:
         tablas = self.servidor.tablas
         tablas[self.tabla] = [f for f in tablas[self.tabla] if f["id"] not in ids]
         if self.tabla == "clientes":  # borrado en cascada
-            for hija in ("notas", "mascotas"):
+            for hija in ("notas", "mascotas", "citas"):
                 tablas[hija] = [f for f in tablas[hija] if f["cliente_id"] not in ids]
+        if self.tabla == "mascotas":  # on delete set null
+            for cita in tablas["citas"]:
+                if cita["mascota_id"] in ids:
+                    cita["mascota_id"] = None

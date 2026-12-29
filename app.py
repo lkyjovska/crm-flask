@@ -20,7 +20,7 @@ from flask_wtf.csrf import CSRFError
 from postgrest.exceptions import APIError
 from werkzeug.exceptions import HTTPException
 
-from crm import auth, clientes, mascotas
+from crm import auth, citas, clientes, mascotas
 from crm.config import cargar_config
 from crm.db import nuevo_cliente
 from crm.errores import tipo_original
@@ -76,6 +76,7 @@ def create_app(config=None):
     app.register_blueprint(auth.bp)
     app.register_blueprint(clientes.bp)
     app.register_blueprint(mascotas.bp)
+    app.register_blueprint(citas.bp)
     registrar_errores(app)
 
     @app.get("/salud")
